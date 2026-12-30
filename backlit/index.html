@@ -1,74 +1,323 @@
 <!doctype html>
 <html lang="en">
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-eF+3/EwYdszIxogGGDulF6TB45ZLLFCega0RiAQbk/A='; style-src 'unsafe-inline'; img-src https:; connect-src https:; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-/8HAgyo/sQ2oTvD0+xzn/pCEaoUfAcQs9HYXe84hCYk='; style-src 'unsafe-inline'; font-src 'self'; img-src 'self' https:; connect-src https:; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#090a0c" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#e6e8ec" media="(prefers-color-scheme: light)">
 <title>Backlit, a game log for Android</title>
-<style>
-body { margin: 0; min-height: 100vh; display: grid; align-content: center; padding: 32px; box-sizing: border-box; background: #0b0c0e; color: #f3f4f6; font: 18px/1.5 system-ui, sans-serif }
-main { width: 100%; max-width: 34rem; margin: 0 auto }
-[hidden] { display: none }
-h1 { font-weight: 300; font-size: 44px; line-height: 1.1; margin: 0 0 16px; overflow-wrap: anywhere }
-p { color: #b4b8c0; margin: 0 0 12px }
-img { display: block; width: 160px; border-radius: 16px; margin: 0 0 24px }
-.who { color: #f3f4f6; margin-bottom: 24px }
-.words { color: #f3f4f6; white-space: pre-wrap; overflow-wrap: anywhere; margin: 16px 0 }
-.small { font-size: 14px }
-.open, button { display: inline-block; box-sizing: border-box; min-height: 48px; padding: 12px 24px; border-radius: 24px; font: inherit; line-height: 24px; text-decoration: none; border: 0; cursor: pointer }
-.open { background: #f3f4f6; color: #0b0c0e; margin: 24px 0 16px }
-button { background: #1d1f24; color: #f3f4f6; margin: 8px 0 }
-:focus-visible { outline: 2px solid #f3f4f6; outline-offset: 3px }
+<style>@font-face { font-family: Hanken; src: url(hanken_grotesk.woff2) format('woff2'); font-weight: 100 900; font-display: swap }
+@font-face { font-family: Anton; src: url(anton.woff2) format('woff2'); font-display: swap }
+:root {
+  color-scheme: dark light;
+  --ground: #090a0c; --lamp: #282d35; --ink: #f4f5f7; --muted: #cdd1d8; --main: #f4f5f7; --on-main: #0e1013;
+  --pane: rgb(255 255 255 / 7%); --off: rgb(255 255 255 / 16%); --line: rgb(255 255 255 / 10%); --edge: rgb(255 255 255 / 16%);
+  --glass: rgb(16 17 20 / 58%); --chip: rgb(16 17 20 / 76%); --cast: 0 24px 64px rgb(0 0 0 / 50%);
+  --lit: blur(64px) saturate(1.5) brightness(.42); --lit-by: .82;
+}
+@media (prefers-color-scheme: light) { :root {
+  --ground: #e6e8ec; --lamp: #fafbfc; --ink: #111316; --muted: #474c54; --main: #111316; --on-main: #ffffff;
+  --pane: rgb(255 255 255 / 62%); --off: rgb(17 19 22 / 14%); --line: rgb(17 19 22 / 10%); --edge: rgb(255 255 255 / 90%);
+  --glass: rgb(255 255 255 / 62%); --chip: rgb(255 255 255 / 84%); --cast: 0 24px 64px rgb(17 19 22 / 22%);
+  --lit: blur(64px) saturate(2); --lit-by: .2;
+} }
+* { box-sizing: border-box }
+html { background: var(--ground) }
+body { margin: 0; min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column; color: var(--ink); font: 400 16px/24px Hanken, system-ui, sans-serif; font-variant-numeric: tabular-nums; -webkit-font-smoothing: antialiased; overflow-wrap: anywhere }
+[hidden] { display: none !important }
+h1, h2, p, ul { margin: 0; padding: 0 }
+h2 { font-size: 16px; font-weight: 600 }
+a { color: inherit }
+:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px }
+.muted { color: var(--muted) }
+.small { font-size: 14px; line-height: 20px }
+
+/* The game on view lights the room. */
+#light { position: absolute; inset: 0 0 auto; height: 860px; overflow: hidden; z-index: -1; pointer-events: none; background: radial-gradient(90% 70% at 88% 0, var(--lamp), transparent 72%); -webkit-mask: linear-gradient(#000 30%, transparent); mask: linear-gradient(#000 30%, transparent) }
+#light img { position: absolute; left: -20%; top: -22%; width: 140%; height: 118%; object-fit: cover; filter: var(--lit); opacity: 0; transition: opacity .5s cubic-bezier(.22, 1, .36, 1) }
+#light img.on { opacity: var(--lit-by) }
+
+header, main, footer { width: 100%; max-width: 1040px; margin: 0 auto; padding: 0 20px }
+header { display: flex; align-items: center; justify-content: space-between; min-height: 72px }
+.brand { display: flex; align-items: center; gap: 8px; font-weight: 600; text-decoration: none; min-height: 48px }
+.brand svg { width: 28px; height: 28px }
+main { flex: 1; padding-top: 8px; padding-bottom: 48px }
+
+.person { display: flex; align-items: center; gap: 12px }
+.face { flex: none; width: 40px; height: 40px; border-radius: 50%; overflow: hidden; display: grid; place-items: center; font-weight: 600; color: #f3f4f6 }
+.face > * { grid-area: 1 / 1; width: 100%; height: 100% }
+.face span { display: grid; place-items: center }
+.face img { object-fit: cover }
+b { font-weight: 600 }
+
+.art { position: relative; display: block; aspect-ratio: 2 / 3; border-radius: 18px; overflow: hidden; background: var(--pane) }
+.art img { display: block; width: 100%; height: 100%; object-fit: cover }
+.art i { position: absolute; inset: 0; display: grid; place-items: center; font: 400 48px/1 Anton, sans-serif; color: var(--muted) }
+.chip { position: absolute; right: 8px; bottom: 8px; padding: 2px 10px; border-radius: 14px; background: var(--chip); font-size: 14px; line-height: 24px; font-weight: 600 }
+
+.top { display: grid; grid-template-columns: minmax(0, 45%) minmax(0, 1fr); gap: 20px; align-items: end; margin-top: 24px }
+.top .art { box-shadow: var(--cast) }
+.score { font-size: 80px; line-height: 72px; font-weight: 300; letter-spacing: -.03em; margin-left: -4px }
+.blocks { display: grid; grid-template-columns: repeat(10, 1fr); gap: 4px; margin-top: 16px }
+.blocks span { height: 12px; border-radius: 4px; background: linear-gradient(90deg, var(--ink) var(--full), var(--off) var(--full)) }
+.title { font: 400 64px/1.04 Anton, Impact, sans-serif; text-transform: uppercase; letter-spacing: 0; margin-top: 24px; overflow-wrap: normal }
+.facts { margin-top: 12px; color: var(--muted) }
+.facts.tight { margin-top: 4px }
+.facts b { color: var(--ink) }
+.words { font-size: 18px; line-height: 28px; margin-top: 20px; white-space: pre-wrap; max-width: 40rem }
+.marks { display: flex; gap: 20px; margin-top: 20px; color: var(--muted) }
+.marks span { display: flex; align-items: center; gap: 8px }
+.marks svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round }
+
+.pane { background: var(--pane); border-radius: 24px; padding: 20px }
+.talk { margin-top: 32px }
+.said { display: flex; gap: 12px }
+.said + .said { margin-top: 20px }
+.said.under { margin-left: 52px }
+.said.under .face { width: 32px; height: 32px }
+.said p { margin-top: 2px }
+.said time { color: var(--muted); margin-left: 8px; font-size: 14px }
+
+.many { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 12px; margin-top: 24px }
+.many .art { border-radius: 16px }
+.favorites { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 24px }
+.favorites .art { border-radius: 16px }
+.big .face { width: 72px; height: 72px; font-size: 28px }
+.big h1 { font-size: 28px; line-height: 36px; font-weight: 400 }
+.latest { margin-top: 32px }
+.latest h2 { margin-bottom: 12px }
+.latest a { display: flex; gap: 16px; align-items: center; text-decoration: none; padding: 12px; border-radius: 24px; background: var(--pane); transition: background-color .15s }
+.latest a + a { margin-top: 8px }
+.latest a:hover { background: var(--off) }
+.latest .art { flex: none; width: 56px; border-radius: 12px }
+
+.button { display: inline-flex; align-items: center; justify-content: center; min-height: 48px; padding: 12px 24px; border-radius: 26px; border: 0; background: var(--main); color: var(--on-main); font: 600 16px/24px Hanken, system-ui, sans-serif; text-decoration: none; cursor: pointer; transition: opacity .15s, transform .15s }
+.button:hover { opacity: .88 }
+.button:active { transform: scale(.98) }
+.button.quiet { background: var(--off); color: var(--ink); margin-top: 20px }
+
+footer { padding-bottom: 32px }
+footer .in { border-top: 1px solid var(--line); padding-top: 24px }
+footer p { max-width: 36rem }
+footer p + p { margin-top: 8px }
+
+/* Above the shadow of the cover. */
+.rated, .named, .rest { position: relative }
+
+/* The same floating glass as the app's own bar. */
+#bar { position: sticky; bottom: 0; z-index: 1; display: flex; justify-content: center; padding: 12px 20px calc(16px + env(safe-area-inset-bottom)); pointer-events: none }
+#bar > div { pointer-events: auto; padding: 6px; border-radius: 32px; background: var(--glass); border: 1px solid var(--edge); -webkit-backdrop-filter: blur(12px) saturate(1.6); backdrop-filter: blur(12px) saturate(1.6) }
+#bar .button { min-width: 240px }
+header .button { min-height: 44px; padding: 10px 20px }
+header .button { display: none }
+header .button.shown { display: inline-flex; margin: 0 }
+.hello p.fine { font-size: 14px; line-height: 20px }
+
+.still { padding-top: 48px; max-width: 32rem }
+.still h1, .hello h1 { font-size: 40px; line-height: 44px; font-weight: 300; letter-spacing: -.02em }
+.still p, .hello p { margin-top: 16px; color: var(--muted); font-size: 18px; line-height: 28px }
+.wait { height: 420px; margin-top: 24px; border-radius: 24px; background: var(--pane) }
+
+.hello { display: grid; gap: 40px; padding-top: 24px }
+.hello .button { margin-top: 24px }
+.phones { display: flex; justify-content: center; gap: 16px; height: 400px; overflow: hidden; -webkit-mask: linear-gradient(#000 72%, transparent); mask: linear-gradient(#000 72%, transparent) }
+.phones img { width: calc(50% - 8px); max-width: 300px; height: auto; align-self: flex-start; border-radius: 28px; border: 1px solid var(--edge) }
+.phones img + img { margin-top: 56px }
+
+@media (min-width: 820px) {
+  header { min-height: 88px }
+  header .button { display: inline-flex }
+  #bar { display: none }
+  main { padding-top: 24px }
+  .game { display: grid; grid-template-columns: 320px minmax(0, 1fr); column-gap: 56px; grid-template-rows: auto auto auto 1fr }
+  .game .who { grid-column: 2 }
+  .game .top { display: contents }
+  .game .top .art { grid-column: 1; grid-row: 1 / span 4; align-self: start; border-radius: 24px }
+  .game .rated { grid-column: 2; display: flex; align-items: center; gap: 24px; margin-top: 24px }
+  .game .score { font-size: 88px }
+  .game .blocks { width: 280px; margin-top: 0 }
+  .game .rest { grid-column: 2 }
+  .game .named { grid-column: 2 }
+  .hello { grid-template-columns: 1fr 1fr; align-items: center; padding-top: 0 }
+  .hello h1 { font-size: 56px; line-height: 60px }
+  .phones { height: 600px }
+  .slim { max-width: 640px }
+  .slim .many { grid-template-columns: repeat(4, 1fr) }
+}
+@media (prefers-reduced-motion: reduce) { * { transition: none !important } }
 </style>
+<div id="light" aria-hidden="true"></div>
+<header>
+<a class="brand" href="./"><svg viewBox="30 25 48 58" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round" d="M42 29h24a8 8 0 0 1 8 8v34a8 8 0 0 1-8 8H42a8 8 0 0 1-8-8V37a8 8 0 0 1 8-8z"/><path fill="currentColor" d="M41 58h5.500v13H41zM48.250 58h5.500v13h-5.500z"/><path fill="currentColor" opacity=".45" d="M55.500 58H61v13h-5.500z"/><path fill="currentColor" opacity=".3" d="M62.750 58h4.500v13h-4.500z"/></svg>Backlit</a>
+<a class="button go" href="Backlit-3.2.apk" download>Get Backlit for Android</a>
+</header>
 <main>
-<div id="about">
-<h1>Backlit</h1>
-<p>A private log of the games you play on Android. It needs no account.</p>
+<div id="about" class="hello">
+<div>
+<h1>A private log of the games you play</h1>
+<p>Rate what you finish, keep notes on every session, and see what your year looked like. It runs on Android and needs no account.</p>
 <p>If you like, sign in with Bluesky to share games and see what friends play. Nothing is posted to Bluesky unless you say so.</p>
+<a class="button" href="Backlit-3.2.apk" download>Get Backlit for Android</a>
+<p class="small muted fine">Version 3.2, 3.8 MB, for Android 8 or newer. Android asks once whether your browser may install apps.</p>
+</div>
+<div class="phones"><img src="library.webp" alt="The library in Backlit, with the games being played at the top"><img src="profile.webp" alt="A profile in Backlit, with favorite games and the hours played"></div>
 </div>
 <div id="shared" hidden></div>
 </main>
-<script>
-'use strict'
-const ROOT = 'io.github.back-lit.backlit', SCHEME = 'io.github.back-lit', DID = /^did:(plc:[a-z2-7]{24}|web:[a-z0-9-]+(\.[a-z0-9-]+)+)$/, KEY = /^[A-Za-z0-9._:~-]{1,512}$/
-const DID_WORDS = { finished: 'finished', started: 'is playing', dropped: 'dropped', planned: 'wants to play', wished: 'wants to get', list: 'made a list', goal: 'reached a goal' }
-const box = document.getElementById('shared'), about = document.getElementById('about')
+<footer><div class="in small muted"><p>Backlit is a game log for Android. It needs no account, and what you do not share stays on your phone.</p><p><a href="https://github.com/back-lit/Backlit">Source code</a></p></div></footer>
+<div id="bar"><div><a class="button go" href="Backlit-3.2.apk" download>Get Backlit for Android</a></div></div>
+<script>'use strict'
+const ROOT = 'io.github.back-lit.backlit', SCHEME = 'io.github.back-lit', INDEX = 'https://constellation.microcosm.blue', SKY = 'https://public.api.bsky.app/xrpc/app.bsky.actor.'
+const DID = /^did:(plc:[a-z2-7]{24}|web:[a-z0-9-]+(\.[a-z0-9-]+)+)$/, KEY = /^[A-Za-z0-9._:~-]{1,512}$/, CID = /^[a-z0-9]{20,100}$/
+const DOES = { finished: 'finished', started: 'is playing', dropped: 'dropped', planned: 'wants to play', wished: 'wants to get', list: 'made a list' }
+const FACES = {"controller":["324C7A",[[0,"M8 6.500h8a5 5 0 0 1 4.900 6l-.8 4a2.300 2.300 0 0 1-4.100.9L14.500 15.500h-5L8 17.400a2.300 2.300 0 0 1-4.100-.9l-.8-4A5 5 0 0 1 8 6.500z"],[2,"M7.300 9.200h1.600v1.300h1.300v1.600H8.900v1.300H7.300v-1.300H6v-1.600h1.300z"],[2,"M14 12.4a1 1 0 1 0 2 0a1 1 0 1 0 -2 0z"],[2,"M15.9 10.4a1 1 0 1 0 2 0a1 1 0 1 0 -2 0z"]]],"joystick":["7D3444",[[1,"M11 9h2v7h-2z"],[0,"M8 7a4 4 0 1 0 8 0a4 4 0 1 0 -8 0z"],[0,"M6 15h12a2 2 0 0 1 2 2v3H4v-3a2 2 0 0 1 2-2z"]]],"dice":["2C5F63",[[0,"M7 4h10a3 3 0 0 1 3 3v10a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3V7a3 3 0 0 1 3-3z"],[2,"M6.7 8.2a1.5 1.5 0 1 0 3 0a1.5 1.5 0 1 0 -3 0z"],[2,"M14.3 8.2a1.5 1.5 0 1 0 3 0a1.5 1.5 0 1 0 -3 0z"],[2,"M10.5 12a1.5 1.5 0 1 0 3 0a1.5 1.5 0 1 0 -3 0z"],[2,"M6.7 15.8a1.5 1.5 0 1 0 3 0a1.5 1.5 0 1 0 -3 0z"],[2,"M14.3 15.8a1.5 1.5 0 1 0 3 0a1.5 1.5 0 1 0 -3 0z"]]],"trophy":["7D5F22",[[1,"M7 5H3.500v2A4.500 4.500 0 0 0 8 11.500L7.500 10A3 3 0 0 1 5 7v-.5h2zM17 5h3.500v2a4.500 4.500 0 0 1-4.500 4.500l.5-1.500A3 3 0 0 0 19 7v-.5h-2z"],[0,"M7 3h10v6a5 5 0 0 1-10 0z"],[0,"M11 13h2v5h-2z"],[0,"M8 18h8v3H8z"]]],"sword":["4A5468",[[0,"M12 2l2 3v10h-4V5z"],[1,"M11 17h2v4.500h-2z"],[0,"M7 15h10v2H7z"]]],"shield":["324C7A",[[1,"M12 3l8 3v5c0 5-3.400 8.500-8 10z"],[0,"M12 3v18c-4.600-1.500-8-5-8-10V6z"]]],"potion":["5E3F66",[[1,"M9.500 3h5v2h-1v4l5 8a2.700 2.700 0 0 1-2.300 4H7.800a2.700 2.700 0 0 1-2.300-4l5-8V5h-1z"],[0,"M8.700 13h6.600l2.700 4.300a2.300 2.300 0 0 1-2 3.700H8a2.300 2.300 0 0 1-2-3.700z"],[2,"M9.5 17a1 1 0 1 0 2 0a1 1 0 1 0 -2 0z"],[2,"M12.9 15.6a0.7 0.7 0 1 0 1.4 0a0.7 0.7 0 1 0 -1.4 0z"]]],"key":["8A4B32",[[0,"M10.500 9l10 10-2.200 2.200-2-2-1.500 1.500-2-2 1.500-1.500-5.500-5.500z"],[0,"M3 8a5 5 0 1 0 10 0a5 5 0 1 0 -10 0z"],[2,"M5.9 8a2.1 2.1 0 1 0 4.2 0a2.1 2.1 0 1 0 -4.2 0z"]]],"crown":["7D3444",[[0,"M3.500 7.500l4.700 4L12 4.500l3.800 7 4.700-4L18.800 17H5.200z"],[1,"M5.200 18.200h13.600v2.300H5.200z"]]],"gem":["2C5F63",[[1,"M7 4h10l4.500 5.200h-19z"],[0,"M2.500 9.200h19L12 21z"],[2,"M8.600 9.200L12 21l3.400-11.800-.6-.1L12 18 9.200 9.100z"]]],"star":["324C7A",[[0,"M12 2.500l2.900 6.100 6.700.9-4.900 4.700 1.200 6.600L12 17.500l-5.900 3.300 1.200-6.600L2.400 9.500l6.700-.9z"]]],"bolt":["7D5F22",[[0,"M13.500 2L5 13.500h6L9.500 22 19 9.500h-6.500z"]]],"fox":["8A4B32",[[1,"M3 3.500L8.500 7h7L21 3.500l-.7 9L12 21l-8.300-8.500z"],[0,"M3.700 12.500l5 .3L12 17l3.300-4.200 5-.3L12 21z"],[0,"M7.7 10.6a1.1 1.1 0 1 0 2.2 0a1.1 1.1 0 1 0 -2.2 0z"],[0,"M14.1 10.6a1.1 1.1 0 1 0 2.2 0a1.1 1.1 0 1 0 -2.2 0z"]]],"cat":["4A5468",[[0,"M4 3.500L8.500 7h7L20 3.500V13a8 7.500 0 0 1-16 0z"],[2,"M7.5 12a1.3 1.3 0 1 0 2.6 0a1.3 1.3 0 1 0 -2.6 0z"],[2,"M13.9 12a1.3 1.3 0 1 0 2.6 0a1.3 1.3 0 1 0 -2.6 0z"],[2,"M10.800 15h2.400L12 16.600z"]]],"owl":["5E3F66",[[0,"M4.500 3.500L8.500 6h7l4-2.500V14a7.500 7.500 0 0 1-15 0z"],[2,"M5.8 11a2.9 2.9 0 1 0 5.8 0a2.9 2.9 0 1 0 -5.8 0z"],[2,"M12.4 11a2.9 2.9 0 1 0 5.8 0a2.9 2.9 0 1 0 -5.8 0z"],[0,"M7.5 11a1.2 1.2 0 1 0 2.4 0a1.2 1.2 0 1 0 -2.4 0z"],[0,"M14.1 11a1.2 1.2 0 1 0 2.4 0a1.2 1.2 0 1 0 -2.4 0z"],[2,"M10.700 14.500h2.600L12 17z"]]],"frog":["44633F",[[0,"M3.7 7.5a3.3 3.3 0 1 0 6.6 0a3.3 3.3 0 1 0 -6.6 0z"],[0,"M13.7 7.5a3.3 3.3 0 1 0 6.6 0a3.3 3.3 0 1 0 -6.6 0z"],[0,"M3 13.500C3 9.500 7 8 12 8s9 1.500 9 5.500-4 6.500-9 6.500-9-2.500-9-6.500z"],[2,"M5.7 7.5a1.3 1.3 0 1 0 2.6 0a1.3 1.3 0 1 0 -2.6 0z"],[2,"M15.7 7.5a1.3 1.3 0 1 0 2.6 0a1.3 1.3 0 1 0 -2.6 0z"],[2,"M7 14c3 2.600 7 2.600 10 0l.7.9c-3.300 3-8.100 3-11.400 0z"]]],"ghost":["5E3F66",[[0,"M12 3a7 7 0 0 1 7 7v11l-2.300-2-2.300 2-2.400-2-2.400 2-2.300-2L5 21V10a7 7 0 0 1 7-7z"],[2,"M8.1 10.5a1.4 1.4 0 1 0 2.8 0a1.4 1.4 0 1 0 -2.8 0z"],[2,"M13.1 10.5a1.4 1.4 0 1 0 2.8 0a1.4 1.4 0 1 0 -2.8 0z"]]],"mushroom":["7D3444",[[1,"M9 13h6l1 6a2 2 0 0 1-2 2h-4a2 2 0 0 1-2-2z"],[0,"M3 12.500C3 7.500 7 4 12 4s9 3.500 9 8.500c0 1-.8 1.500-1.800 1.500H4.800C3.800 14 3 13.500 3 12.500z"],[2,"M6.6 9.8a1.4 1.4 0 1 0 2.8 0a1.4 1.4 0 1 0 -2.8 0z"],[2,"M11.6 7.6a1.2 1.2 0 1 0 2.4 0a1.2 1.2 0 1 0 -2.4 0z"],[2,"M15 11a1.4 1.4 0 1 0 2.8 0a1.4 1.4 0 1 0 -2.8 0z"]]],"leaf":["44633F",[[0,"M20.500 3.500C10 3.500 4 8 4 15c0 2 .7 3.700 2 5 9.500 0 14.500-6 14.500-16.500z"],[2,"M5.300 20.700C7.500 15.500 11 11.800 15.500 9l.5.900c-4.200 2.900-7.300 6.400-9.300 11z"]]],"flame":["8A4B32",[[1,"M12 2c1 4 6.500 6 6.500 12.500a6.500 6.500 0 0 1-13 0c0-3 1.500-5 3.200-6.500.3 1.500 1 2.300 2 2.500C11.500 8 11 5 12 2z"],[0,"M12 12c.8 2 3 3 3 5.500a3 3 0 0 1-6 0C9 15 11.200 14 12 12z"]]],"moon":["324C7A",[[0,"M13.500 3a9 9 0 1 0 7.500 12.500A8 8 0 0 1 13.500 3z"],[1,"M17 6.5a1.3 1.3 0 1 0 2.6 0a1.3 1.3 0 1 0 -2.6 0z"],[1,"M19.5 10.3a0.8 0.8 0 1 0 1.6 0a0.8 0.8 0 1 0 -1.6 0z"]]],"planet":["2C5F63",[[0,"M6.4 12a5.6 5.6 0 1 0 11.2 0a5.6 5.6 0 1 0 -11.2 0z"],[1,"M2 15.500c2.500 3 18.500-2 20-8 .7 4-5 8-10.500 9.500S1.500 19.500 2 15.500z"]]],"rocket":["4A5468",[[1,"M7 11.500l-3 4V19l4-2zM17 11.500l3 4V19l-4-2zM10 18h4l-2 4z"],[0,"M12 2c3.500 2.500 5 6 5 10l-1 5H8l-1-5c0-4 1.500-7.500 5-10z"],[2,"M10.1 9.5a1.9 1.9 0 1 0 3.8 0a1.9 1.9 0 1 0 -3.8 0z"]]],"mountain":["44633F",[[1,"M15.3 6a2.2 2.2 0 1 0 4.4 0a2.2 2.2 0 1 0 -4.4 0z"],[1,"M9.500 19.500L15.500 10l6.500 9.500z"],[0,"M2 19.500L9 7l7 12.500z"],[2,"M9 7l2.600 4.700-1.500-.5L9 12.600l-1.200-1.400-1.500.6z"]]]}, TONES = ['4A5468', '5A4A60', '45594C', '5C5145', '5B5A43', '42566A', '654A4A']
+const box = document.getElementById('shared'), about = document.getElementById('about'), light = document.getElementById('light')
+
 // Everything that people wrote goes in as text, never as part of the page.
-const add = (tag, text, name) => { const e = document.createElement(tag); e.textContent = text; if (name) e.className = name; box.append(e); return e }
+const el = (tag, name, ...inside) => { const e = document.createElement(tag); if (name) e.className = name; e.append(...inside.filter(x => x !== null && x !== undefined && x !== '')); return e }
+const svg = (view, paths) => { const NS = 'http://www.w3.org/2000/svg', s = document.createElementNS(NS, 'svg'); s.setAttribute('viewBox', view); s.setAttribute('aria-hidden', 'true'); for (const [d, fill, opacity] of paths) { const p = document.createElementNS(NS, 'path'); p.setAttribute('d', d); if (fill) p.setAttribute('fill', fill); if (opacity) p.setAttribute('opacity', opacity); s.append(p) } return s }
 const get = async url => { const r = await fetch(url, { credentials: 'omit', referrerPolicy: 'no-referrer' }); if (!r.ok) throw Error(r.status); return r.json() }
-const cut = (x, n) => typeof x === 'string' ? x.slice(0, n) : ''
+const none = () => null
+const cut = (x, n) => typeof x === 'string' ? x.slice(0, n).trim() : ''
+const num = (x, low, high) => Number.isInteger(x) && x >= low && x <= high ? x : null
+const isKey = k => KEY.test(k || '') && k !== '.' && k !== '..'
+const many = (n, one, more) => n === 1 ? '1 ' + one : n + ' ' + more
+const E = encodeURIComponent
+
+const servers = {}
+const server = did => servers[did] ||= (async () => {
+  const doc = await get(did.startsWith('did:plc:') ? 'https://plc.directory/' + did : 'https://' + did.slice(8) + '/.well-known/did.json')
+  const at = new URL(doc.service.find(s => s.id.endsWith('#atproto_pds')).serviceEndpoint)
+  if (at.protocol !== 'https:') throw Error('Not safe')
+  return at.origin + '/xrpc/com.atproto.'
+})()
+const record = async (did, kind, key) => (await get(await server(did) + 'repo.getRecord?repo=' + E(did) + '&collection=' + ROOT + '.' + kind + '&rkey=' + E(key))).value
+const picture = async (did, blob) => { const c = blob && blob.ref && blob.ref.$link; return CID.test(c || '') ? await server(did) + 'sync.getBlob?did=' + E(did) + '&cid=' + c : null }
+const page = {}
+const pageOf = did => page[did] ||= record(did, 'profile', 'self').catch(none)
+const people = async dids => {
+  const found = await get(SKY + 'getProfiles?' + dids.slice(0, 25).map(d => 'actors=' + E(d)).join('&')).catch(none)
+  const by = Object.fromEntries((found && found.profiles || []).map(p => [p.did, p]))
+  return Object.fromEntries(await Promise.all(dids.map(async did => {
+    const p = by[did] || {}, own = await pageOf(did), handle = cut(p.handle, 253)
+    return [did, { did, handle, name: cut(p.displayName, 64) || handle.split('.')[0] || 'Someone', icon: cut(own && own.icon, 40), avatar: /^https:/.test(p.avatar || '') ? p.avatar : '' }]
+  })))
+}
+
+const face = who => {
+  const icon = Object.hasOwn(FACES, who.icon) && FACES[who.icon], e = el('span', 'face'); e.setAttribute('aria-hidden', 'true')
+  if (icon) { e.style.background = '#' + icon[0]; e.append(svg('0 0 24 24', icon[1].map(([ink, d]) => [d, ink === 2 ? '#' + icon[0] : '#F7F1E6', ink === 1 ? '.55' : '']))); e.firstChild.style.transform = 'scale(.66)'; return e }
+  let h = 0; for (const c of who.did) h = Math.imul(h, 31) + c.charCodeAt(0) | 0
+  e.style.background = '#' + TONES[(h % TONES.length + TONES.length) % TONES.length]
+  e.append(el('span', '', [...who.name][0].toUpperCase()))
+  if (who.avatar) { const i = el('img'); i.alt = ''; i.src = who.avatar; i.onerror = () => i.remove(); e.append(i) }
+  return e
+}
+const cover = (title, src, score) => {
+  const e = el('span', 'art', el('i', '', ([...title][0] || '').toUpperCase()))
+  if (src) { const i = el('img'); i.alt = ''; i.src = src; i.onerror = () => i.remove(); i.style.position = 'relative'; e.append(i) }
+  if (score) e.append(el('span', 'chip', (score / 10).toFixed(1)))
+  return e
+}
+const shine = src => { if (!src) return; const i = el('img'); i.alt = ''; i.onload = () => i.classList.add('on'); i.src = src; light.append(i) }
+const when = text => {
+  const at = Math.min(Date.parse(text) || 0, Date.now()), m = Math.floor((Date.now() - at) / 60000)
+  return !at ? '' : m < 1 ? 'Just now' : m < 60 ? m + ' min ago' : m < 720 ? Math.floor(m / 60) + ' h ago' : new Date(at).toLocaleDateString(undefined, { day: 'numeric', month: 'long', year: 'numeric' })
+}
+const scoreOf = v => num(v.score, 1, 100)
+const doing = v => {
+  const score = scoreOf(v), rated = score && 'rated it ' + (score / 10).toFixed(1), did = DOES[v.kind] || 'shared a game'
+  if (v.goal) return 'reached a goal for ' + (num(v.goal.year, 1950, 2100) || 'the year')
+  return v.rating ? rated || 'reviewed' : rated && v.game ? did + ' and ' + rated : did
+}
+// A title in capitals takes the largest size at which no word is cut.
+const fit = e => { const go = () => { let size = Math.min(innerWidth < 820 ? .155 * innerWidth : 88, 1.9 * innerWidth / Math.sqrt(e.textContent.length + 4)); do e.style.fontSize = size + 'px'; while (e.scrollWidth > e.clientWidth && (size -= 2) > 22) }; go(); document.fonts.ready.then(go); addEventListener('resize', go) }
+const time = minutes => minutes >= 60 ? Math.round(minutes / 6) / 10 + ' h' : minutes + ' min'
+
+const talk = async (did, key) => {
+  const at = 'at://' + did + '/' + ROOT + '.share/' + key, ask = (kind, most) => get(INDEX + '/xrpc/blue.microcosm.links.getBacklinks?subject=' + E(at) + '&source=' + ROOT + '.' + kind + ':subject.uri&limit=' + most)
+  const [likes, links] = await Promise.all([ask('like', 1).catch(none), ask('reply', 50).catch(none)])
+  const said = (await Promise.all((links && links.records || []).filter(r => DID.test(r.did) && isKey(r.rkey)).map(async r => {
+    const v = await record(r.did, 'reply', r.rkey).catch(none)
+    return v && v.subject && v.subject.uri === at && cut(v.text, 1000) ? { uri: 'at://' + r.did + '/' + ROOT + '.reply/' + r.rkey, by: r.did, text: cut(v.text, 1000), at: v.createdAt, up: v.parent && v.parent.uri } : null
+  }))).filter(Boolean).sort((a, b) => (Date.parse(a.at) || 0) - (Date.parse(b.at) || 0))
+  // What answers a comment that was deleted went with it.
+  const by = Object.fromEntries(said.map(r => [r.uri, r])), top = r => { const been = new Set(); while (r && r.up && !been.has(r.uri)) { been.add(r.uri); r = by[r.up] } return r }
+  const there = said.filter(top)
+  return { likes: likes && num(likes.total, 0, 1e9), said: there.filter(r => !r.up).flatMap(head => [head, ...there.filter(r => r.up && top(r) === head)]) }
+}
+
+const post = async (did, key) => {
+  const [v, all, own] = await Promise.all([record(did, 'share', key), people([did]), pageOf(did)]), who = all[did]
+  const thing = v.game || v.list || v.goal || {}, score = v.game ? scoreOf(v) : null, title = cut(thing.title || thing.name, 200) || (v.goal ? 'The goal for ' + thing.year : 'A game')
+  const src = await picture(did, v.cover).catch(none)
+  document.title = title + ', shared from Backlit'
+  const person = el('a', 'person who', face(who), el('span', '', el('span', '', el('b', '', who.name), ' ' + doing(v)), el('br'), el('span', 'muted small', when(v.createdAt)))); person.href = '?person=' + did; person.style.textDecoration = 'none'
+  const name = el('h1', 'title', title), named = el('div', 'named', name), rest = el('div', 'rest'), out = el('article', 'game', person)
+  if (v.game) {
+    const numbers = el('div', 'rated')
+    if (score) { const n = el('p', 'score', (score / 10).toFixed(1)); n.setAttribute('aria-label', (score / 10).toFixed(1) + ' out of 10'); const blocks = el('div', 'blocks'); blocks.setAttribute('aria-hidden', 'true'); for (let i = 0; i < 10; i++) { const s = el('span'); s.style.setProperty('--full', Math.max(0, Math.min(10, score - i * 10)) * 10 + '%'); blocks.append(s) } numbers.append(n, blocks) }
+    if (thing.studio) named.append(el('p', 'facts', 'by ', el('b', '', cut(thing.studio, 80))))
+    const facts = [cut(v.platform, 40), num(v.minutes, 1, 1e6) && time(v.minutes)].filter(Boolean).join(', ')
+    if (facts) named.append(el('p', 'facts' + (thing.studio ? ' tight' : ''), facts))
+    out.append(el('div', 'top', cover(title, src), numbers), named)
+    shine(src)
+  } else {
+    out.className = 'slim'; name.className = 'title'; out.append(named)
+    if (v.goal) named.append(el('p', 'facts', el('b', '', (num(thing.done, 0, 10000) || 0) + ' of ' + (num(thing.target, 1, 10000) || 0)), ' games finished'))
+    const games = (Array.isArray(thing.games) ? thing.games : []).filter(g => g && cut(g.title, 200)).slice(0, 60)
+    if (v.list) named.append(el('p', 'facts', many(num(thing.size, 0, 1e5) || games.length, 'game', 'games')))
+    const pictures = await Promise.all(games.map(g => picture(did, g.cover).catch(none)))
+    if (games.length) named.append(el('div', 'many', ...games.map((g, i) => { const c = cover(g.title, pictures[i], num(g.score, 1, 100)); c.setAttribute('role', 'img'); c.setAttribute('aria-label', cut(g.title, 200)); return c })))
+    shine(pictures.find(Boolean))
+  }
+  const words = cut(v.text, 3000)
+  if (words && v.spoilers) { const b = el('button', 'button quiet', 'Show the review, it has spoilers'); b.onclick = () => b.replaceWith(el('p', 'words', words)); rest.append(b) }
+  else if (words) rest.append(el('p', 'words', words))
+  out.append(rest); box.replaceChildren(out); fit(name)
+  // The words are there first. What others say takes a moment longer.
+  const { likes, said } = await talk(did, key)
+  if (likes || said.length) rest.append(el('p', 'marks', likes ? el('span', '', svg('0 0 24 24', [['M12 19.5S4.5 15 4.5 9.5a4 4 0 0 1 7.5-1.9 4 4 0 0 1 7.5 1.9C19.5 15 12 19.5 12 19.5z']]), many(likes, 'like', 'likes')) : null, said.length ? el('span', '', svg('0 0 24 24', [['M6.5 5h11A2.5 2.5 0 0 1 20 7.5v6a2.5 2.5 0 0 1-2.5 2.5H11l-4 3.5V16h-.5A2.5 2.5 0 0 1 4 13.5v-6A2.5 2.5 0 0 1 6.5 5z']]), many(said.length, 'comment', 'comments')) : null))
+  if (said.length) {
+    const met = await people([...new Set(said.map(r => r.by))])
+    rest.append(el('section', 'pane talk', ...said.map(r => el('div', 'said' + (r.up ? ' under' : ''), face(met[r.by]), el('div', '', el('b', '', met[r.by].name), el('time', '', when(r.at)), el('p', '', r.text))))))
+  }
+}
+
+const person = async did => {
+  const [all, own, rows] = await Promise.all([people([did]), pageOf(did), server(did).then(at => get(at + 'repo.listRecords?repo=' + E(did) + '&collection=' + ROOT + '.share&limit=30')).catch(none)]), who = all[did]
+  document.title = who.name + ' on Backlit'
+  const best = (own && own.page && Array.isArray(own.page.favorites) ? own.page.favorites : []).filter(g => g && cut(g.title, 200)).slice(0, 4), goal = own && own.page && own.page.goal
+  const pictures = await Promise.all(best.map(g => picture(did, g.cover).catch(none)))
+  const facts = [who.handle && '@' + who.handle, goal && num(goal.target, 1, 10000) && num(goal.done, 0, 10000) !== null && goal.done + ' of ' + goal.target + ' games finished in ' + num(goal.year, 1950, 2100)].filter(Boolean)
+  const out = el('div', 'slim', el('div', 'person big', face(who), el('div', '', el('h1', '', who.name), ...facts.map(f => el('p', 'muted small', f)))))
+  if (best.length) out.append(el('div', 'favorites', ...best.map((g, i) => { const c = cover(g.title, pictures[i], num(g.score, 1, 100)); c.setAttribute('role', 'img'); c.setAttribute('aria-label', cut(g.title, 200)); return c })))
+  const latest = (rows && rows.records || []).filter(r => r.value && r.value.app).sort((a, b) => (Date.parse(b.value.createdAt) || 0) - (Date.parse(a.value.createdAt) || 0)).slice(0, 8)
+  if (latest.length) out.append(el('section', 'latest', el('h2', '', 'Latest'), ...await Promise.all(latest.map(async ({ uri, value: v }) => {
+    const thing = v.game || v.list || v.goal || {}, title = cut(thing.title || thing.name, 200) || 'The goal for ' + thing.year, art = await picture(did, v.cover || thing.games && thing.games[0] && thing.games[0].cover).catch(none)
+    const a = el('a', '', cover(title, art), el('span', '', el('b', '', title), el('br'), el('span', 'muted small', doing(v)[0].toUpperCase() + doing(v).slice(1)), el('br'), el('span', 'muted small', when(v.createdAt)))); a.href = '?post=' + did + '/' + E(uri.split('/').pop()); return a
+  }))))
+  if (!best.length && !latest.length) out.append(el('p', 'words', who.name + ' has not shared any games yet.'))
+  box.replaceChildren(out); shine(pictures.find(Boolean))
+}
+
 const show = async () => {
-  const asked = new URLSearchParams(location.search)
-  const [did, key] = asked.has('post') ? asked.get('post').split('/') : [asked.get('person')]
-  if (!DID.test(did || '') || asked.has('post') && (!KEY.test(key || '') || key === '.' || key === '..')) return
+  const asked = new URLSearchParams(location.search), [did, key] = asked.has('post') ? asked.get('post').split('/') : [asked.get('person')], android = /Android/.test(navigator.userAgent)
+  const right = DID.test(did || '') && (!asked.has('post') || isKey(key))
+  if (!right) { document.getElementById('bar').hidden = true; return }
   about.hidden = true; box.hidden = false
   const app = SCHEME + ':/open?' + (key ? 'post=' + did + '/' + key : 'person=' + did), way = performance.getEntriesByType('navigation')[0]
-  // Whoever has the app goes straight there. Without it, nothing happens. Coming back or reloading means they want the page.
-  if (/Android/.test(navigator.userAgent) && way && way.type === 'navigate') location.href = app
-  const wait = add('p', 'One moment')
-  const name = await get('https://public.api.bsky.app/xrpc/app.bsky.actor.getProfile?actor=' + encodeURIComponent(did)).then(p => cut(p.displayName, 64) || cut(p.handle, 253)).catch(() => 'Someone')
-  try {
-    if (!key) { wait.remove(); add('h1', name); add('p', 'shares the games they play on Backlit.') }
-    else {
-      const doc = await get(did.startsWith('did:plc:') ? 'https://plc.directory/' + did : 'https://' + did.slice(8) + '/.well-known/did.json')
-      const home = new URL(doc.service.find(s => s.id.endsWith('#atproto_pds')).serviceEndpoint)
-      if (home.protocol !== 'https:') throw Error('Not safe')
-      const ask = q => home.origin + '/xrpc/com.atproto.' + q
-      const { value } = await get(ask('repo.getRecord?repo=' + encodeURIComponent(did) + '&collection=' + ROOT + '.share&rkey=' + encodeURIComponent(key)))
-      const thing = value.game || value.list || value.goal || {}, score = Number.isInteger(value.score) && value.score >= 10 && value.score <= 100 ? (value.score / 10).toFixed(1) : ''
-      const rated = score && 'rated it ' + score, did_ = DID_WORDS[value.kind] || 'shared'
-      wait.remove()
-      add('p', name + ' ' + (value.rating ? rated || 'reviewed' : rated && value.game ? did_ + ' and ' + rated : did_), 'who')
-      const art = value.cover && value.cover.ref && value.cover.ref.$link
-      if (/^[a-z0-9]{20,100}$/.test(art || '')) { const i = add('img', ''); i.alt = ''; i.src = ask('sync.getBlob?did=' + encodeURIComponent(did) + '&cid=' + art) }
-      add('h1', cut(thing.title || thing.name, 200) || (thing.year ? 'The goal for ' + Number(thing.year) : 'A game'))
-      if (thing.studio) add('p', 'by ' + cut(thing.studio, 80))
-      if (value.text && value.spoilers) { const b = add('button', 'Show the review, it has spoilers'); b.onclick = () => { b.replaceWith(Object.assign(document.createElement('p'), { textContent: cut(value.text, 3000), className: 'words' })) } }
-      else if (value.text) add('p', cut(value.text, 3000), 'words')
-    }
-  } catch (e) { wait.remove(); add('h1', 'This post is not there any more'); add('p', 'It was deleted, or its server does not answer right now.') }
-  const open = add('a', 'Open in Backlit', 'open'); open.href = app
-  add('p', 'Backlit is a game log for Android. This button does nothing without it.', 'small')
+  if (android) {
+    const b = document.querySelector('#bar .button'); b.textContent = 'Open in Backlit'; b.href = app; b.removeAttribute('download')
+    const top = document.querySelector('header .button'); top.textContent = 'Get the app'; top.classList.add('quiet', 'shown')
+    // Whoever has the app goes straight there. Without it, nothing happens. Coming back or reloading means they want the page.
+    if (way && way.type === 'navigate') location.href = app
+  }
+  const wait = el('div', 'wait'); wait.setAttribute('role', 'status'); wait.setAttribute('aria-label', 'Loading'); box.append(wait)
+  try { await (key ? post(did, key) : person(did)) } catch (e) {
+    if (box.contains(wait)) box.replaceChildren(el('div', 'still', el('h1', '', key ? 'This post is not there any more' : 'This page cannot be shown'), el('p', '', key ? 'It was deleted, or its server does not answer right now.' : 'The server of this account does not answer right now.')))
+  }
 }
 show()
 </script>
