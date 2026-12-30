@@ -2,7 +2,7 @@
 <html lang="en">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-Ta51yK6RBE5TvtEcZRvvuabiPyyGXA7tzJXrdQ/kXzs='; style-src 'unsafe-inline'; font-src 'self'; img-src 'self' https:; manifest-src 'self'; connect-src https:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-afZzpl3vUtsvbomV6qdZRJowsKqYz9bxnIF2e5dsiNw='; style-src 'unsafe-inline'; font-src 'self'; img-src 'self' https:; manifest-src 'self'; connect-src https:; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="description" content="Rate the games you play, see what others think of them, and keep a private log on your phone.">
 <meta name="theme-color" content="#090a0c" media="(prefers-color-scheme: dark)">
@@ -465,11 +465,11 @@ const postOf = ({ uri, cid, value: v }) => {
   if (v.kind === 'goal') { const g = goalOf(thing); return g && g.done >= g.target ? { ...base, ...g, title: g.done + ' of ' + g.target + ' games finished', games: listed(thing.games, 1), words: '' } : null }
   const title = cut(thing.name && v.kind === 'list' ? thing.name : thing.title, 200), games = v.kind === 'list' ? listed(thing.games, 100) : []
   return title ? {
-    ...base, title, games, size: Math.max(games.length, num(thing.size, 0, 100000) || 0), studio: v.kind === 'list' ? '' : cut(thing.studio, 80), year: num(thing.year, 1950, 2100), score: num(v.score, 1, 100), minutes: num(v.minutes, 1, 6000000), platform: cut(v.platform, 40),
+    ...base, title, games, size: Math.max(games.length, num(thing.size, 0, 100000) || 0), studio: v.kind === 'list' ? '' : cut(thing.studio, 80), year: num(thing.year, 1950, 2100), score: num(v.score, 1, 100), before: num(v.before, 1, 100), minutes: num(v.minutes, 1, 6000000), platform: cut(v.platform, 40),
     words: cut(v.text, 3000, true), spoilers: v.spoilers === true, cover: coverOf(v.cover), rating: v.rating === true && v.kind !== 'list', progress: num(v.progress, 1, 100), edited: typeof v.editedAt === 'string', bluesky: typeof v.bluesky === 'string' && v.bluesky.startsWith('at://' + by + '/' + POST + '/') ? v.bluesky : null,
   } : null
 }
-const did = p => { const rated = p.score && 'rated it ' + points(p.score); return p.kind === 'goal' ? 'reached a goal for ' + p.year : p.rating ? rated || 'reviewed' : rated && p.kind !== 'list' ? DOES[p.kind] + ' and ' + rated : DOES[p.kind] }
+const did = p => { const rated = p.score && 'rated it ' + points(p.score); return p.kind === 'goal' ? 'reached a goal for ' + p.year : p.rating && p.score && p.before && p.before !== p.score ? 'changed the score from ' + points(p.before) + ' to ' + points(p.score) : p.rating ? rated || 'reviewed' : rated && p.kind !== 'list' ? DOES[p.kind] + ' and ' + rated : DOES[p.kind] }
 const keepPost = p => { if (p) S.posts.set(p.uri, p); return p }
 const fetchPost = async (by, key) => keepPost(postOf(await record(by, 'share', key)))
 const postsBy = async (who, most) => (await records(who, 'share', 1, most)).map(postOf).filter(Boolean).map(keepPost).sort((a, b) => b.at - a.at)
