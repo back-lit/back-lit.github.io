@@ -2,7 +2,7 @@
 <html lang="en">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-9JTUJJ9SjGU/oz8AuhfzmKVVTFyHwMcPCLiTwPJIenw='; style-src 'unsafe-inline'; font-src 'self'; img-src 'self' https:; manifest-src 'self'; connect-src https:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-Ta51yK6RBE5TvtEcZRvvuabiPyyGXA7tzJXrdQ/kXzs='; style-src 'unsafe-inline'; font-src 'self'; img-src 'self' https:; manifest-src 'self'; connect-src https:; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="description" content="Rate the games you play, see what others think of them, and keep a private log on your phone.">
 <meta name="theme-color" content="#090a0c" media="(prefers-color-scheme: dark)">
@@ -347,7 +347,7 @@ body.in footer { display: none }
 <div class="phones"><img data-src="library.webp" width="390" height="844" alt="The library in Backlit, with the games being played at the top"><img data-src="profile.webp" width="390" height="844" alt="A profile in Backlit, with favorite games and the hours played"></div>
 </section>
 <main id="main" tabindex="-1"></main>
-<footer><div class="in small muted"><p>Backlit is a game log for Android. What you do not share stays on your phone.</p><p><a href="https://github.com/back-lit/Backlit">Source code</a></p></div></footer>
+<footer><div class="in small muted"><p>Backlit is a game log for Android. Your library is yours alone until you share something from it.</p><p><a href="https://github.com/back-lit/Backlit">Source code</a></p></div></footer>
 <nav id="dock" aria-label="Pages"><a href="./" data-tab="home">Home</a><a href="?show=you" data-tab="you">Profile</a></nav>
 <div id="toast" role="status"></div>
 <noscript><p class="nothing">Shared games are read from Bluesky by a script, so this page needs JavaScript to show them.</p></noscript>
@@ -891,7 +891,7 @@ const views = {
     const WHY = { NoSuchHandle: 'No Bluesky account has this handle. It looks like name.bsky.social', Offline: 'Bluesky did not answer. Check your connection and try again', Cancelled: 'You turned the sign-in down on Bluesky' }, tell = e => { problem.textContent = WHY[e.code] || 'Bluesky did not accept the sign-in. Try again in a moment' }
     const start = async handle => { problem.textContent = ''; button.disabled = true; button.textContent = 'Opening Bluesky'; try { await signIn(handle) } catch (e) { tell(e); if (handle) field.focus() } finally { button.disabled = false; button.textContent = 'Continue on Bluesky' } }
     const fact = (i, title, text) => el('li', '', icon(i), el('span', '', el('b', '', title), el('span', 'muted small', text)))
-    main.replaceChildren(el('div', 'column join', el('h1', '', 'Follow what others play'), el('ul', 'facts-list', fact('Talk', 'Nothing is posted to Bluesky', 'Likes and comments stay in Backlit'), fact('Phone', 'Your library stays on your phone', 'Games are added and shared in the app'), fact('Lock', 'Your password stays with Bluesky', 'You type it on their page, never here')),
+    main.replaceChildren(el('div', 'column join', el('h1', '', 'Follow what others play'), el('ul', 'facts-list', fact('Talk', 'Nothing is posted to Bluesky', 'Likes and comments stay in Backlit'), fact('Phone', 'Your library is in the app', 'Games are added and shared there'), fact('Lock', 'Your password stays with Bluesky', 'You type it on their page, never here')),
       framed ? el('p', 'muted', 'Open this page by itself to sign in.') : el('form', { onsubmit: e => { e.preventDefault(); if (field.value.trim()) start(field.value); else field.focus() } }, el('label', { for: 'handle' }, 'Your Bluesky handle'), field, problem, button, el('button', { class: 'button plain wide', type: 'button', onclick: () => start(null) }, 'Create a free account')), el('p', 'muted small', 'You can read everything without an account.')))
     if (views.you.why) { tell(views.you.why); views.you.why = null }
   },
