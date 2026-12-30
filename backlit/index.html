@@ -2,7 +2,7 @@
 <html lang="en">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-n1dpMxjEYNIOgXUfLt9SBLd6/ZnK7zhUu0+dmnS8tts='; style-src 'unsafe-inline'; font-src 'self'; img-src 'self' https:; manifest-src 'self'; connect-src https:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-9JTUJJ9SjGU/oz8AuhfzmKVVTFyHwMcPCLiTwPJIenw='; style-src 'unsafe-inline'; font-src 'self'; img-src 'self' https:; manifest-src 'self'; connect-src https:; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="description" content="Rate the games you play, see what others think of them, and keep a private log on your phone.">
 <meta name="theme-color" content="#090a0c" media="(prefers-color-scheme: dark)">
@@ -339,15 +339,15 @@ body.in footer { display: none }
 <section id="hello">
 <div>
 <h1>A private log of the games you play</h1>
-<p>Rate what you finish, keep notes on every session, and see what your year looked like. It runs on Android and needs no account.</p>
-<p>Sign in with Bluesky if you like, in the app or here, to see what friends play and tell them what you think.</p>
+<p>Rate what you finish, keep notes, and see what your year looked like. No account needed.</p>
+<p>Sign in with Bluesky if you like, to see what friends play.</p>
 <a id="get" class="button" href="https://github.com/back-lit/Backlit/releases/latest">Get Backlit for Android</a>
 <p class="small muted fine"><span id="version">For</span> Android 8 or newer. Android asks once whether your browser may install apps.</p>
 </div>
 <div class="phones"><img data-src="library.webp" width="390" height="844" alt="The library in Backlit, with the games being played at the top"><img data-src="profile.webp" width="390" height="844" alt="A profile in Backlit, with favorite games and the hours played"></div>
 </section>
 <main id="main" tabindex="-1"></main>
-<footer><div class="in small muted"><p>Backlit is a game log for Android. It needs no account, and what you do not share stays on your phone.</p><p><a href="https://github.com/back-lit/Backlit">Source code</a></p></div></footer>
+<footer><div class="in small muted"><p>Backlit is a game log for Android. What you do not share stays on your phone.</p><p><a href="https://github.com/back-lit/Backlit">Source code</a></p></div></footer>
 <nav id="dock" aria-label="Pages"><a href="./" data-tab="home">Home</a><a href="?show=you" data-tab="you">Profile</a></nav>
 <div id="toast" role="status"></div>
 <noscript><p class="nothing">Shared games are read from Bluesky by a script, so this page needs JavaScript to show them.</p></noscript>
@@ -642,7 +642,7 @@ const send = async link => { try { if (navigator.share && matchMedia('(pointer: 
 const place = () => location.origin + location.pathname
 const linkTo = (who, key) => place() + (key ? '?post=' + who + '/' + E(key) : '?person=' + who)
 const report = async (who, post, reply) => {
-  let why = null; const name = person(who).name, words = el('textarea', { rows: 3, maxlength: 1000, 'aria-label': 'Anything they should know, if you like', placeholder: 'Anything they should know, if you like' })
+  let why = null; const name = person(who).name, words = el('textarea', { rows: 3, maxlength: 1000, 'aria-label': 'Details (optional)', placeholder: 'Details (optional)' })
   const reasons = { reasonSpam: 'Spam', reasonRude: 'Rude or harassing', reasonSexual: 'Sexual content', reasonViolation: 'Against the law', reasonOther: 'Something else' }
   const said = await sheet(reply ? 'Report this comment' : post ? 'Report this post' : 'Report ' + name, el('p', 'muted', 'This goes to Bluesky\u2019s moderators with your handle. ' + name + ' is not told.'),
     shut => { const b = el('button', { class: 'button', disabled: true, onclick: () => shut('send') }, 'Send report'); return el('div', 'answers tall', el('div', 'reasons', Object.entries(reasons).map(([id, label]) => el('label', '', el('input', { type: 'radio', name: 'why', onchange: () => { why = id; b.disabled = false } }), label))), words, b) })
@@ -656,7 +656,7 @@ const menu = (who, post, after, reply) => {
     ['Send a link', () => send(linkTo(who, post && post.key))],
     ...(p.handle && !post ? [[own ? 'Edit name and picture on Bluesky' : 'Open on Bluesky', () => open('https://bsky.app/profile/' + p.handle, '_blank', 'noopener')]] : []),
     ...(own && post ? [[post.bluesky ? 'Delete here and on Bluesky' : 'Delete post', async () => {
-      if (!await sure('Delete this post?', 'It disappears for everyone, along with its likes and comments. ' + (post.bluesky ? 'The post on Bluesky is deleted too. ' : '') + 'This cannot be undone, but the game stays in your library.', 'Delete')) return
+      if (!await sure('Delete this post?', 'Its likes and comments go too' + (post.bluesky ? ', and so does the post on Bluesky' : '') + '. This cannot be undone.', 'Delete')) return
       try { await erase(post.uri); if (post.bluesky) await erase(post.bluesky).catch(none); S.posts.delete(post.uri); delete S.theirs[who]; if (S.wall) S.wall = S.wall.filter(u => u !== post.uri); following = null; toast('Deleted'); after ? after() : render() } catch (e) { wrong(e) }
     }]] : []),
     ...(own && !post ? [['Sign out', leave]] : []),
@@ -729,7 +729,7 @@ const cards = posts => bundled(posts).map(all => all.length === 1 ? card(all[0])
 const watched = new WeakMap(), watcher = new IntersectionObserver(all => all.forEach(x => { if (!x.isIntersecting) return; watcher.unobserve(x.target); const f = watched.get(x.target); if (f) f() }), { rootMargin: '200px' })
 const seen = (e, f) => { watched.set(e, f); watcher.observe(e) }
 const faint = (n, kind) => el('div', { class: 'stack', role: 'status', 'aria-label': 'Loading' }, Array.from({ length: n }, () => el('div', 'faint ' + (kind || ''))))
-const empty = (title, text, ...more) => el('div', 'pane still', el('h2', '', title), el('p', 'muted', text), ...more)
+const empty = (title, text, ...more) => el('div', 'pane still', el('h2', '', title), text ? el('p', 'muted', text) : null, ...more)
 const shine = src => { const had = light.querySelector('img'); if (had && had.src === src) return; light.querySelectorAll('img').forEach(i => i.remove()); light.classList.toggle('lit', !!src); if (src) light.append(el('img', { alt: '', src, onload() { this.classList.add('on') } })) }
 // A title in capitals takes the largest size at which no word is cut.
 const fit = () => { const e = main.querySelector('.title'); if (!e) return; let size = Math.min(innerWidth < 820 ? .155 * innerWidth : 88, 1.9 * innerWidth / Math.sqrt(e.textContent.length + 4)); do e.style.fontSize = size + 'px'; while (e.scrollWidth > e.clientWidth && (size -= 2) > 22) }
@@ -763,13 +763,13 @@ const feed = async (into, live, mine, anew) => {
   const ready = () => mine ? following : S.wall && S.wall.map(u => S.posts.get(u)).filter(p => p && shows(p.by))
   const show = () => {
     const all = ready(), more = !mine && S.next && el('div', 'end', faint(1)), out = el('div', 'stack', cards(all), more)
-    if (!all.length && !more) out.append(mine && !S.follows.size ? empty('Nobody to follow yet', 'See who you know from Bluesky, or invite a friend.', el('a', { class: 'button', href: '?show=people' }, 'Find people')) : empty('Nothing shared yet', 'What people share in the app shows up here.', el('a', { class: 'button', href: '?show=people' }, 'Find people')))
+    if (!all.length && !more) out.append(mine && !S.follows.size ? empty('Nobody to follow yet', '', el('a', { class: 'button', href: '?show=people' }, 'Find people')) : empty('Nothing shared yet', '', el('a', { class: 'button', href: '?show=people' }, 'Find people')))
     into.replaceChildren(out)
     if (more) seen(more, async () => { try { await wall(true); if (live()) { const y = scrollY; show(); scrollTo(0, y) } } catch (e) { more.replaceChildren(el('button', { class: 'button quiet', onclick: () => { more.replaceChildren(faint(1)); watcher.observe(more) } }, 'Older posts did not load. Try again')) } })
   }
   if (ready()) show(); else into.replaceChildren(faint(3))
   if (ready() && !anew) return
-  try { await (mine ? nearby() : wall()); if (live()) show() } catch (e) { if (live() && !ready()) into.replaceChildren(empty('Bluesky did not answer', 'Check your connection, and try again.', el('button', { class: 'button', onclick: () => render(true) }, 'Try again'))) }
+  try { await (mine ? nearby() : wall()); if (live()) show() } catch (e) { if (live() && !ready()) into.replaceChildren(empty('Bluesky did not answer', 'Check your connection.', el('button', { class: 'button', onclick: () => render(true) }, 'Try again'))) }
 }
 const views = {
   async home(q, live, anew) {
@@ -790,8 +790,8 @@ const views = {
     const [p] = await Promise.all([had || fetchPost(who, key), meet([who]), home(who)])
     if (!live()) return
     if (!p) throw new Fail(400, 'Gone')
-    if (hidden(who)) return main.replaceChildren(empty('You blocked ' + person(who).name, 'So nothing of theirs shows here.', el('button', { class: 'button quiet', onclick: () => menu(who) }, 'More options')))
-    if (S.people[who] && S.people[who].flagged && who !== S.me && !S.follows.has(who) && !views.post.anyway) return main.replaceChildren(empty('Marked by Bluesky\u2019s moderators', 'They marked this account as something not to put in front of strangers.', el('button', { class: 'button quiet', onclick: () => { views.post.anyway = true; render() } }, 'Show it anyway')))
+    if (hidden(who)) return main.replaceChildren(empty('You blocked ' + person(who).name, '', el('button', { class: 'button quiet', onclick: () => menu(who) }, 'More options')))
+    if (S.people[who] && S.people[who].flagged && who !== S.me && !S.follows.has(who) && !views.post.anyway) return main.replaceChildren(empty('Marked by Bluesky\u2019s moderators', 'It may show something you would rather not see.', el('button', { class: 'button quiet', onclick: () => { views.post.anyway = true; render() } }, 'Show it anyway')))
     document.title = p.title + ', shared from Backlit'
     const name = el('h1', 'title', p.kind === 'list' || p.kind === 'goal' ? p.title : el('a', { href: toGame(p.title) }, p.title)), named = el('div', 'named', name), rest = el('div', 'rest'), out = el('article', p.kind === 'list' || p.kind === 'goal' ? 'slim' : 'game', el('div', 'line who', byline(p), round('Share', 'Send a link', () => send(linkTo(who, key))), round('More', 'More options', () => menu(who, p, () => go('./')))))
     if (p.kind === 'list' || p.kind === 'goal') {
@@ -822,7 +822,7 @@ const views = {
     write.join = el('button', { class: 'button quiet', onclick: needs }, 'Sign in to like and comment')
     const said = fresh => r => el('div', { class: 'said' + (r.up ? ' under' : '') + (r.uri === fresh ? ' new' : '') }, el('a', { href: toPerson(r.by), 'aria-label': 'Open the page of ' + person(r.by).name }, face(r.by, r.up ? 'little' : '')), el('div', '', el('b', '', r.by === S.me ? 'You' : person(r.by).name), el('time', '', when(r.at)), el('p', '', r.text), el('div', 'marks', heartFor(r.uri, r.cid, true), S.me ? el('button', { class: 'mark small', onclick: () => aim(r) }, 'Reply') : null)), r.by === S.me ? round('Close', 'Delete your comment', async () => {
       const below = under(r), n = below.length
-      if (!await sure('Delete your comment?', n ? 'It disappears for everyone, along with the ' + (n === 1 ? 'reply' : n + ' replies') + ' to it. This cannot be undone.' : 'It is deleted for everyone, and cannot be undone.', 'Delete')) return
+      if (!await sure('Delete your comment?', (n ? (n === 1 ? 'The reply to it goes too. ' : n + ' replies to it go too. ') : '') + 'This cannot be undone.', 'Delete')) return
       try { await erase(r.uri); for (const x of below) if (x.by === S.me) await erase(x.uri).catch(none); const out = new Set([r, ...below].map(x => x.uri)); S.said.set(uri, S.said.get(uri).filter(x => !out.has(x.uri))); if (to && out.has(to.uri)) aim(null); say() } catch (e) { wrong(e) }
     }) : round('More', 'More options', () => menu(r.by, null, null, r)))
     const say = fresh => {
@@ -854,14 +854,14 @@ const views = {
     const know = [p.handle && '@' + p.handle, back && (S.follows.has(who) ? 'You follow each other' : 'Follows you'), own && 'Follows ' + S.follows.size].filter(Boolean)
     const out = el('div', 'column')
     out.append(el('div', 'line', el('div', 'person big', own ? el('button', { class: 'own', 'aria-label': 'Change your picture', onclick: pickIcon }, face(who, 'huge'), el('span', 'pen', icon('Edit'))) : face(who, 'huge'), el('div', '', el('h1', '', p.name), know.map(f => el('p', 'muted small', f)))), round('Share', 'Send a link', () => send(linkTo(who))), round('More', 'More options', () => menu(who))))
-    if (hidden(who)) { out.append(empty('You blocked ' + p.name, 'So nothing of theirs shows here.')); return main.replaceChildren(out) }
+    if (hidden(who)) { out.append(empty('You blocked ' + p.name, '')); return main.replaceChildren(out) }
     if (!own) out.append(joined(S.follows.has(who)))
     if (best.length) out.append(...(g.favorites.length ? [] : [el('h2', '', 'Highest scores')]), el('div', 'four', best.map(x => el('a', { href: x.href }, art(x.title, picture(who, x.cover), x.score, true)))))
     if (scored.length) out.append(el('div', 'pane numbers', [[scored.length, scored.length === 1 ? 'rating' : 'ratings'], [posts.filter(x => x.words).length, posts.filter(x => x.words).length === 1 ? 'review' : 'reviews'], [points(Math.round(scored.reduce((n, x) => n + x.score, 0) / scored.length)), 'average score']].map(([n, label]) => el('p', '', el('b', '', String(n)), el('span', 'muted small', label)))))
     if (g.goal) { const bar = el('span', { class: 'bar', 'aria-hidden': 'true' }); bar.style.setProperty('--full', Math.min(100, g.goal.done / g.goal.target * 100) + '%'); out.append(el('div', 'pane goal', el('p', '', el('b', '', g.goal.done + ' of ' + g.goal.target), ' games finished in ' + g.goal.year), bar)) }
     for (const s of g.shelves) if (s.games.length) out.append(el('h2', '', SHELVES[s.id], el('span', 'muted', ' ' + s.size)), strip(who, s.games.slice(0, 9), 'row'))
-    out.append(el('h2', '', 'Shared lately'), posts.length ? el('div', 'stack', cards(posts.slice(0, 40))) : empty('Nothing shared yet', own ? 'To share a game, open it in the app and choose Share in its menu.' : 'What ' + p.name + ' shares shows up here.'))
-    if (own) out.append(el('p', 'muted small', 'Your library stays on your phone, and posts for friends only show in the app.'))
+    out.append(el('h2', '', 'Shared lately'), posts.length ? el('div', 'stack', cards(posts.slice(0, 40))) : empty('Nothing shared yet', own ? 'To share a game, open its menu in the app.' : ''))
+    if (own) out.append(el('p', 'muted small', 'Your library and friends-only posts show only in the app.'))
     main.replaceChildren(out)
   },
 
@@ -880,8 +880,8 @@ const views = {
       const mean = Math.round(Object.entries(scores).reduce((n, [s, c]) => n + s * c, 0) / count), spread = Array(10).fill(0); for (const [s, c] of Object.entries(scores)) spread[Math.min(10, Math.max(1, Math.floor(s / 10))) - 1] += c
       main.querySelector('.rated').append(el('p', { class: 'score', role: 'img', 'aria-label': points(mean) + ' out of 10 on average' }, points(mean)), blocks(mean), el('p', 'muted small', many(count, 'rating', 'ratings')))
       const chart = el('div', { class: 'pane spread', role: 'img', 'aria-label': 'How many gave each score: ' + spread.map((n, i) => (i + 1) + ': ' + n).join(', ') }, spread.map((n, i) => { const bar = el('i'); bar.style.height = Math.max(3, n / Math.max(...spread) * 72) + 'px'; return el('span', '', bar, el('small', 'muted', String(i + 1))) })); parts.push(chart)
-    } else parts.push(el('p', 'muted', count ? many(count, 'rating', 'ratings') + ' so far. The average shows from five.' : l || scores ? 'Nobody has rated it here yet.' : 'The ratings did not load. Try again in a moment.'))
-    parts.push(el('h2', '', 'Reviews'), reviews.length ? el('div', 'stack', reviews.map(p => card(p, true))) : el('p', 'muted', 'No reviews yet. Anyone with the app can write the first.')); into.replaceChildren(...parts)
+    } else parts.push(el('p', 'muted', count ? many(count, 'rating', 'ratings') + ' so far. The average shows from five.' : l || scores ? 'No ratings yet' : 'The ratings did not load. Try again in a moment.'))
+    parts.push(el('h2', '', 'Reviews'), reviews.length ? el('div', 'stack', reviews.map(p => card(p, true))) : el('p', 'muted', 'No reviews yet')); into.replaceChildren(...parts)
   },
 
   async you(q, live, anew) {
@@ -892,7 +892,7 @@ const views = {
     const start = async handle => { problem.textContent = ''; button.disabled = true; button.textContent = 'Opening Bluesky'; try { await signIn(handle) } catch (e) { tell(e); if (handle) field.focus() } finally { button.disabled = false; button.textContent = 'Continue on Bluesky' } }
     const fact = (i, title, text) => el('li', '', icon(i), el('span', '', el('b', '', title), el('span', 'muted small', text)))
     main.replaceChildren(el('div', 'column join', el('h1', '', 'Follow what others play'), el('ul', 'facts-list', fact('Talk', 'Nothing is posted to Bluesky', 'Likes and comments stay in Backlit'), fact('Phone', 'Your library stays on your phone', 'Games are added and shared in the app'), fact('Lock', 'Your password stays with Bluesky', 'You type it on their page, never here')),
-      framed ? el('p', 'muted', 'Open this page by itself to sign in.') : el('form', { onsubmit: e => { e.preventDefault(); if (field.value.trim()) start(field.value); else field.focus() } }, el('label', { for: 'handle' }, 'Your Bluesky handle'), field, problem, button, el('button', { class: 'button plain wide', type: 'button', onclick: () => start(null) }, 'Create a free account')), el('p', 'muted small', 'You can read everything here without an account. A sign-in lasts about two weeks.')))
+      framed ? el('p', 'muted', 'Open this page by itself to sign in.') : el('form', { onsubmit: e => { e.preventDefault(); if (field.value.trim()) start(field.value); else field.focus() } }, el('label', { for: 'handle' }, 'Your Bluesky handle'), field, problem, button, el('button', { class: 'button plain wide', type: 'button', onclick: () => start(null) }, 'Create a free account')), el('p', 'muted small', 'You can read everything without an account.')))
     if (views.you.why) { tell(views.you.why); views.you.why = null }
   },
 
@@ -910,7 +910,7 @@ const views = {
       if (S.me) { let cursor; for (let i = 0; i < 10; i++) { const r = await get(PLACES.book + '/xrpc/app.bsky.graph.getFollows?' + new URLSearchParams({ actor: S.me, limit: 100, ...(cursor ? { cursor } : {}) })).catch(none); known.push(...(r && r.follows || []).map(p => p.did)); cursor = r && r.cursor; if (!cursor) break } known = known.filter(d => here.includes(d) && !S.follows.has(d)).slice(0, 50) }
       const some = known.length ? known : here.filter(d => !S.follows.has(d)).slice(0, 12); await meet(some)
       if (!live() || mineNow !== turnNo) return
-      const all = some.filter(shows); ready = el('div', '', all.length ? [el('h2', '', known.length ? 'Already on your Bluesky' : 'On Backlit'), el('p', 'muted small', 'Following someone here stays in Backlit'), ...all.map(d => row(d, true))] : el('p', 'muted', who ? 'Search for a name, or send a friend the link to this page.' : 'Bluesky did not answer. Try again in a moment')); into.replaceChildren(ready)
+      const all = some.filter(shows); ready = el('div', '', all.length ? [el('h2', '', known.length ? 'Already on your Bluesky' : 'On Backlit'), el('p', 'muted small', 'Follows here stay in Backlit'), ...all.map(d => row(d, true))] : el('p', 'muted', who ? 'Search for a name.' : 'Bluesky did not answer. Try again in a moment')); into.replaceChildren(ready)
     }
     const search = async () => {
       const words = field.value.trim().replace(/^@/, ''), mineNow = ++turnNo; if (!words) return suggest()
@@ -978,7 +978,7 @@ const render = async anew => {
   try { await views[name](q, live, anew) } catch (e) {
     if (!live()) return
     const lost = e.status === 400 || e.status === 404
-    shine(null); main.replaceChildren(el('div', 'still-big', el('h1', '', name === 'post' ? 'This post is not there anymore' : 'This page cannot be shown'), el('p', '', name === 'post' && lost ? 'It was deleted by whoever shared it.' : 'The server it is on does not answer right now.'), lost ? null : el('button', { class: 'button quiet', onclick: () => render(true) }, 'Try again')))
+    shine(null); main.replaceChildren(el('div', 'still-big', el('h1', '', name === 'post' ? 'This post is not there anymore' : 'This page cannot be shown'), el('p', '', name === 'post' && lost ? 'It was deleted by whoever shared it.' : 'Its server is not answering.'), lost ? null : el('button', { class: 'button quiet', onclick: () => render(true) }, 'Try again')))
   }
 }
 // The newest release on GitHub. Until it is known, and if GitHub does not answer, the buttons open its page there.
