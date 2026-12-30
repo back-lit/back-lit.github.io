@@ -1,0 +1,20 @@
+{
+  "client_id": "https://back-lit.github.io/backlit/web-client-metadata.json",
+  "client_name": "Backlit",
+  "client_uri": "https://back-lit.github.io/backlit/",
+  "logo_uri": "https://back-lit.github.io/backlit/icon.png",
+  "application_type": "web",
+  "redirect_uris": [
+    "https://back-lit.github.io/backlit/"
+  ],
+  "scope": "atproto repo:io.github.back-lit.backlit.profile repo:io.github.back-lit.backlit.follow repo:io.github.back-lit.backlit.like repo:io.github.back-lit.backlit.reply repo:io.github.back-lit.backlit.share?action=delete repo:app.bsky.feed.post?action=delete rpc:com.atproto.moderation.createReport?aud=*",
+  "grant_types": [
+    "authorization_code",
+    "refresh_token"
+  ],
+  "response_types": [
+    "code"
+  ],
+  "token_endpoint_auth_method": "none",
+  "dpop_bound_access_tokens": true
+}
