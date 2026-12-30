@@ -2,7 +2,7 @@
 <html lang="en">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-scbWBwB8nvqTwV42bYsJDIPoNEYVyCJEm61iW9SmZ9Y='; style-src 'unsafe-inline'; img-src https:; connect-src https:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-eF+3/EwYdszIxogGGDulF6TB45ZLLFCega0RiAQbk/A='; style-src 'unsafe-inline'; img-src https:; connect-src https:; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <title>Backlit, a game log for Android</title>
 <style>
@@ -42,6 +42,9 @@ const show = async () => {
   const [did, key] = asked.has('post') ? asked.get('post').split('/') : [asked.get('person')]
   if (!DID.test(did || '') || asked.has('post') && (!KEY.test(key || '') || key === '.' || key === '..')) return
   about.hidden = true; box.hidden = false
+  const app = SCHEME + ':/open?' + (key ? 'post=' + did + '/' + key : 'person=' + did), way = performance.getEntriesByType('navigation')[0]
+  // Whoever has the app goes straight there. Without it, nothing happens. Coming back or reloading means they want the page.
+  if (/Android/.test(navigator.userAgent) && way && way.type === 'navigate') location.href = app
   const wait = add('p', 'One moment')
   const name = await get('https://public.api.bsky.app/xrpc/app.bsky.actor.getProfile?actor=' + encodeURIComponent(did)).then(p => cut(p.displayName, 64) || cut(p.handle, 253)).catch(() => 'Someone')
   try {
@@ -64,7 +67,7 @@ const show = async () => {
       else if (value.text) add('p', cut(value.text, 3000), 'words')
     }
   } catch (e) { wait.remove(); add('h1', 'This post is not there any more'); add('p', 'It was deleted, or its server does not answer right now.') }
-  const open = add('a', 'Open in Backlit', 'open'); open.href = SCHEME + ':/open?' + (key ? 'post=' + did + '/' + key : 'person=' + did)
+  const open = add('a', 'Open in Backlit', 'open'); open.href = app
   add('p', 'Backlit is a game log for Android. This button does nothing without it.', 'small')
 }
 show()
