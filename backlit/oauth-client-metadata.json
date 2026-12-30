@@ -1,0 +1,19 @@
+{
+  "client_id": "https://back-lit.github.io/backlit/oauth-client-metadata.json",
+  "client_name": "Backlit",
+  "client_uri": "https://back-lit.github.io/backlit/",
+  "application_type": "native",
+  "redirect_uris": [
+    "io.github.back-lit:/back"
+  ],
+  "scope": "atproto repo:io.github.back-lit.backlit.profile repo:io.github.back-lit.backlit.share repo:io.github.back-lit.backlit.follow repo:io.github.back-lit.backlit.like repo:io.github.back-lit.backlit.reply repo:app.bsky.feed.post?action=create&action=delete blob:image/* rpc:com.atproto.moderation.createReport?aud=* space:io.github.back-lit.backlit.friends?authority=*&collection=io.github.back-lit.backlit.share&collection=io.github.back-lit.backlit.like&collection=io.github.back-lit.backlit.reply&manage=create&manage=update&manage=delete",
+  "grant_types": [
+    "authorization_code",
+    "refresh_token"
+  ],
+  "response_types": [
+    "code"
+  ],
+  "token_endpoint_auth_method": "none",
+  "dpop_bound_access_tokens": true
+}

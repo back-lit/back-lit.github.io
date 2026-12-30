@@ -1,0 +1,14 @@
+[
+  {
+    "relation": [
+      "delegate_permission/common.handle_all_urls"
+    ],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "app.backlit",
+      "sha256_cert_fingerprints": [
+        "BF:5B:04:AE:B8:65:0D:4A:7B:07:03:BA:E6:1E:85:12:29:18:A6:E2:7A:6C:70:CB:16:0C:14:EB:A4:99:04:C2"
+      ]
+    }
+  }
+]
