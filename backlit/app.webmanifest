@@ -3,6 +3,7 @@
   "short_name": "Backlit",
   "start_url": "./",
   "scope": "./",
+  "description": "Rate the games you play, keep a private log of them, and see what friends play.",
   "display": "standalone",
   "background_color": "#090a0c",
   "theme_color": "#090a0c",
