@@ -2,9 +2,9 @@
 <html lang="en">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-afZzpl3vUtsvbomV6qdZRJowsKqYz9bxnIF2e5dsiNw='; style-src 'unsafe-inline'; font-src 'self'; img-src 'self' https:; manifest-src 'self'; connect-src https:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-8FLvMyq5rYrta8P1+IBkuUv7K4cScAT8KuyKxAJEyJo='; style-src 'unsafe-inline'; font-src 'self'; img-src 'self' https:; manifest-src 'self'; connect-src https:; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
-<meta name="description" content="Rate the games you play, see what others think of them, and keep a private log on your phone.">
+<meta name="description" content="Rate the games you play, see what friends play, and keep a private log on your phone.">
 <meta name="theme-color" content="#090a0c" media="(prefers-color-scheme: dark)">
 <meta name="theme-color" content="#e6e8ec" media="(prefers-color-scheme: light)">
 <link rel="icon" href="icon.png">
@@ -18,13 +18,12 @@
   --ground: #090a0c; --ink: #f4f5f7; --muted: #cdd1d8; --main: #f4f5f7; --on-main: #0e1013; --rose: #ff8296; --solid: #1b1d21;
   --pane: rgb(255 255 255 / 7%); --off: rgb(255 255 255 / 16%); --line: rgb(255 255 255 / 10%); --edge: rgb(255 255 255 / 16%);
   --glass: rgb(16 17 20 / 58%); --chip: rgb(16 17 20 / 76%); --cast: 0 24px 64px rgb(0 0 0 / 50%); --veil: rgb(0 0 0 / 60%);
-  --lit: blur(64px) saturate(1.5) brightness(.42); --lit-by: .82; --out: cubic-bezier(.22, 1, .36, 1);
+  --out: cubic-bezier(.22, 1, .36, 1);
 }
 @media (prefers-color-scheme: light) { :root {
   --ground: #e6e8ec; --ink: #111316; --muted: #474c54; --main: #111316; --on-main: #ffffff; --rose: #b4233f; --solid: #f8f9fa;
   --pane: rgb(255 255 255 / 62%); --off: rgb(17 19 22 / 10%); --line: rgb(17 19 22 / 10%); --edge: rgb(255 255 255 / 90%);
   --glass: rgb(255 255 255 / 62%); --chip: rgb(255 255 255 / 84%); --cast: 0 24px 64px rgb(17 19 22 / 22%); --veil: rgb(17 19 22 / 40%);
-  --lit: blur(64px) saturate(2); --lit-by: .2;
 } }
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent }
 html { background: var(--ground); -webkit-text-size-adjust: 100%; text-size-adjust: 100%; scrollbar-color: var(--off) transparent }
@@ -48,17 +47,16 @@ main { outline: 0 }
 
 .More { stroke-width: 3 }
 
-/* The game on view lights the room. Everywhere else there is the aurora. */
-#sky { position: fixed; inset: 0; width: 100%; height: 100%; z-index: -2; pointer-events: none; transition: opacity .5s var(--out) }
-body:has(#light.lit) #sky { opacity: 0 }
-#light { position: absolute; inset: 0 0 auto; height: 860px; overflow: hidden; z-index: -1; pointer-events: none; -webkit-mask: linear-gradient(#000 30%, transparent); mask: linear-gradient(#000 30%, transparent) }
-#light img { position: absolute; left: -20%; top: -22%; width: 140%; height: 118%; object-fit: cover; filter: var(--lit); opacity: 0; transition: opacity .5s var(--out) }
-#light img.on { opacity: var(--lit-by) }
+/* The aurora lies under everything. */
+#sky { position: fixed; inset: 0; width: 100%; height: 100%; z-index: -2; pointer-events: none }
 
 header, main, footer, #hello { width: 100%; max-width: 1040px; margin: 0 auto; padding: 0 20px }
 header { display: flex; align-items: center; gap: 12px; min-height: 72px }
 header #open { margin-left: auto }
 .brand { display: flex; align-items: center; gap: 8px; font-weight: 600; text-decoration: none; min-height: 48px }
+/* Over a picture they stand on the same glass as the bar. */
+body:is(:has(.banner:not(.bare)), :has(.join), :has(#hello:not([hidden]))) :is(.brand, #open, #back) { background: var(--glass); -webkit-backdrop-filter: blur(12px) saturate(1.6); backdrop-filter: blur(12px) saturate(1.6); color: var(--ink) }
+body:is(:has(.banner:not(.bare)), :has(.join), :has(#hello:not([hidden]))) .brand { padding: 0 16px 0 12px; margin-left: -4px; border-radius: 24px }
 .brand svg { width: 28px; height: 28px }
 main { flex: 1; padding-bottom: 48px }
 .column { max-width: 600px; margin: 0 auto }
@@ -85,11 +83,10 @@ main { flex: 1; padding-bottom: 48px }
 .pill .icon { width: 20px; height: 20px }
 
 .tools { display: flex; gap: 8px; align-items: center; margin-bottom: 16px }
-.segments { position: relative; flex: 1; display: grid; grid-template-columns: 1fr 1fr; padding: 4px; border-radius: 28px; background: var(--pane) }
-.segments button { position: relative; min-height: 48px; border-radius: 24px; font-weight: 500; transition: color .2s }
-.segments [aria-pressed=true] { color: var(--on-main) }
-.segments::before { content: ''; position: absolute; left: 4px; top: 4px; bottom: 4px; width: calc(50% - 4px); border-radius: 24px; background: var(--main) }
-.segments.second::before { transform: translateX(100%) }
+.tabs { flex: 1; display: flex; gap: 20px }
+.tabs button { position: relative; min-height: 48px; color: var(--muted) }
+.tabs [aria-pressed=true] { color: var(--ink); font-weight: 600 }
+.tabs [aria-pressed=true]::after { content: ''; position: absolute; left: 0; right: 0; bottom: 6px; height: 2px; border-radius: 1px; background: currentColor }
 
 .line { display: flex; align-items: center; gap: 8px }
 .line > .person { flex: 1; min-width: 0 }
@@ -101,6 +98,7 @@ main { flex: 1; padding-bottom: 48px }
 .face img { object-fit: cover }
 .face.little { width: 32px; height: 32px; font-size: 14px }
 .face.huge { width: 72px; height: 72px; font-size: 28px }
+.face.tiny { width: 24px; height: 24px; font-size: 12px }
 
 .art { position: relative; display: block; aspect-ratio: 2 / 3; border-radius: 16px; overflow: hidden; background: var(--pane) }
 .art img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity .25s }
@@ -113,21 +111,33 @@ main { flex: 1; padding-bottom: 48px }
 .pane { background: var(--pane); border-radius: 24px; padding: 20px }
 .card { padding: 12px 16px 8px; cursor: pointer }
 .card .line { min-height: 48px }
-.card .about { display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: 16px; margin-top: 12px }
-.card .about .art { border-radius: 12px }
-.card .about p { margin-top: 4px }
-.card .about .blocks { max-width: 168px; margin-top: 12px }
-.card .about .blocks span { height: 8px }
-.card .about .blocks + p { margin-top: 8px }
 .name { display: block; font-size: 18px; line-height: 24px; font-weight: 500; text-decoration: none }
 .card > .line > .round { background: none; margin-right: -12px }
 .card > .blocks { max-width: 240px; margin: 12px 0 }
 .card > .blocks span { height: 8px }
 .card > .name { margin-top: 12px }
-.card .words { font-size: 16px; line-height: 24px; margin-top: 12px }
-.card .words.short { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 5; overflow: hidden }
+.card .words, .post .words { font-size: 16px; line-height: 24px; margin-top: 12px }
+.card .words.short, .post .words.short { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 5; overflow: hidden }
 .card > .button { margin-top: 12px }
-.card .marks { margin-top: 4px }
+.foot > .line { justify-content: space-between; min-height: 48px }
+.foot .round { background: none; margin-right: -12px }
+.foot .marks { margin-top: 0 }
+
+/* A post in the feed: wide art that runs out into its own colors. Its words are light in both themes, as they stand on the art. */
+.post { position: relative; border-radius: 24px; overflow: hidden; background: #16181c; cursor: pointer; isolation: isolate; color: #f4f5f7; --ink: #f4f5f7; --muted: #cdd1d8; --off: rgb(255 255 255 / 16%); --pane: rgb(255 255 255 / 10%); --main: #f4f5f7; --on-main: #0e1013; --rose: #ff8296 }
+.tint { position: absolute; inset: -20%; width: 140%; height: 140%; object-fit: cover; z-index: -1; filter: blur(48px) saturate(1.3) brightness(.3) }
+.scene { display: block; position: relative; aspect-ratio: 16 / 9; overflow: hidden }
+.scene img { width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity .3s var(--out) }
+.scene img.on { opacity: 1 }
+.scene:not(.tall) { -webkit-mask: linear-gradient(#000 62%, transparent); mask: linear-gradient(#000 62%, transparent) }
+.scene.tall img { width: auto; aspect-ratio: 2 / 3; margin: 0 auto; display: block; border-radius: 12px; height: calc(100% - 20px); position: relative; top: 16px }
+.post .scene.bare { aspect-ratio: auto; height: 12px }
+.post .body { padding: 4px 16px 0 }
+.post .line { min-height: 48px }
+.post p.small { margin-top: 4px }
+.post .name { font-size: 20px; line-height: 28px; margin-top: 8px }
+.figure { flex: none; font-size: 44px; line-height: 48px; font-weight: 300; letter-spacing: -.02em }
+.small-figure { font-size: 26px; line-height: 32px }
 .first { display: flex; align-items: center; gap: 12px; margin-bottom: 8px; min-height: 32px; text-decoration: none; font-size: 14px; line-height: 20px }
 .first > span + span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden }
 .first b { color: var(--ink); font-weight: 500 }
@@ -161,29 +171,69 @@ button.mark:hover, a.mark:hover { background: var(--pane) }
 @keyframes spark { 0%, 10% { opacity: 0; transform: rotate(var(--at)) translateX(0) } 20% { opacity: 1 } 45% { opacity: 1; transform: rotate(var(--at)) translateX(20px) } 100% { opacity: 0; transform: rotate(var(--at)) translateX(24px) scale(.2) } }
 
 /* A post, and the page of a game. */
-.slim { max-width: 640px; margin: 0 auto }
-.top { display: grid; grid-template-columns: minmax(0, 45%) minmax(0, 1fr); gap: 20px; align-items: end; margin-top: 16px }
-.top .art { box-shadow: var(--cast); border-radius: 18px }
-.top .art i { font-size: 32px; padding: 20px 16px }
-.score { font-size: 80px; line-height: 72px; font-weight: 300; letter-spacing: -.03em; margin-left: -4px }
-.rated, .named, .rest { position: relative; min-width: 0 }
-.rated .blocks { margin-top: 16px }
-.rated .small { margin-top: 8px }
-.title { font: 400 64px/1.04 Anton, Impact, sans-serif; text-transform: uppercase; letter-spacing: 0; margin-top: 24px; overflow-wrap: normal }
+/* The page of a post, a person or a game: its picture across the head, and the aurora behind it. */
+.page { position: relative }
+.page > * { position: relative }
+.page > .banner { position: absolute; left: calc(50% - 50vw); width: 100vw; top: -72px; height: clamp(300px, 72vw, 460px); aspect-ratio: auto; z-index: -1; pointer-events: none; -webkit-mask: linear-gradient(#000 40%, transparent); mask: linear-gradient(#000 40%, transparent) }
+.page > .banner::after { content: ''; position: absolute; inset: 0; background: linear-gradient(transparent 20%, var(--ground)); opacity: .72 }
+.page > .banner.tall img { width: 100%; height: 100%; aspect-ratio: auto; border-radius: 0; top: 0; margin: 0 }
+.page > .banner.bare { display: none }
+.does { display: flex; justify-content: flex-end; gap: 8px; margin-bottom: 8px }
+.page:has(> .banner:not(.bare)) .does .round { background: var(--glass); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px) }
+.page:has(> .banner:not(.bare)) > .does { margin-bottom: clamp(56px, 24vw, 160px) }
+.page:has(> .banner:not(.bare)) > .over:nth-child(2) { padding-top: clamp(120px, 34vw, 216px) }
+.over { display: flex; align-items: flex-end; justify-content: space-between; gap: 20px }
+.over > :first-child { min-width: 0; flex: 1 }
+.score { font-size: 64px; line-height: 64px; font-weight: 300; letter-spacing: -.03em }
+.title { font: 400 56px/1.04 Anton, Impact, sans-serif; text-transform: uppercase; letter-spacing: 0; overflow-wrap: normal }
 .title a { text-decoration: none }
+.large { font-size: 36px; line-height: 42px; font-weight: 300 }
 .facts { margin-top: 12px; color: var(--muted) }
-.facts.tight { margin-top: 4px }
 .facts b { color: var(--ink) }
+.page > .facts + .person, .page > .over + .person, .page > .large + .person { margin-top: 12px }
 .words { font-size: 18px; line-height: 28px; margin-top: 20px; white-space: pre-wrap; max-width: 40rem }
 .rest > .button { margin-top: 20px }
 .rest > h2 { margin: 32px 0 12px }
 .rest > p.muted { margin-top: 20px }
 .rest > h2 + p.muted { margin-top: 0 }
-.spread { display: grid; grid-template-columns: repeat(10, 1fr); gap: 4px; margin-top: 24px; max-width: 480px }
+.rest > .pane { margin-top: 24px }
+.spread { display: grid; grid-template-columns: repeat(10, 1fr); gap: 4px; margin-top: 20px }
 .spread span { display: flex; flex-direction: column; justify-content: end; align-items: center; height: 104px }
-.spread i { width: 100%; max-width: 24px; border-radius: 4px; background: var(--ink) }
+.spread i { width: 100%; border-radius: 4px; background: var(--muted); opacity: .6 }
 .spread small { font-size: 14px; line-height: 20px; margin-top: 8px }
-.talk { margin: 8px 0 20px }
+
+/* A list: its covers held like a hand of cards, then every game in its order. */
+.fan { display: grid; place-items: center; height: 212px; margin: 0 -20px 8px }
+.fan .art { grid-area: 1 / 1; width: 108px; border-radius: 12px; box-shadow: 0 8px 24px rgb(0 0 0 / 40%); background: var(--solid) }
+.rows { list-style: none; margin: 12px 0 0; padding: 0 }
+.rows a { display: flex; align-items: center; gap: 12px; padding: 8px 0; border-radius: 16px; text-decoration: none }
+.rows a > span:first-child { min-width: 20px }
+.rows .art { flex: none; width: 56px; border-radius: 8px }
+.rows .art i { font-size: 10px; padding: 4px }
+.rows a > span:nth-child(3) { flex: 1; min-width: 0 }
+.rows a > span:nth-child(3) > span { display: block }
+.item { display: block; font-weight: 500 }
+
+/* Two people on the same scale. */
+.both { display: flex; align-items: center; gap: 8px; text-decoration: none; padding: 12px 20px; margin-top: 12px }
+.both > span:first-child { flex: 1 }
+.both span span { display: block }
+.pair { text-align: center; padding: 16px 0 24px }
+.pair .score { font-size: 72px; line-height: 80px; margin-top: 12px }
+.pair h1 { font-size: 24px; line-height: 32px; font-weight: 500; margin-top: 8px }
+.faces { display: flex; justify-content: center }
+.faces .face + .face { margin-left: -16px; z-index: -1 }
+.scale { display: flex; align-items: center; gap: 16px; padding: 8px 0; text-decoration: none }
+.scale .art { flex: none; width: 48px; border-radius: 8px }
+.scale .art i { font-size: 8px; padding: 4px }
+.scale > span:nth-child(2) { flex: 1; min-width: 0 }
+.track { display: block; height: 24px; margin-top: 8px; padding: 0 12px; background: linear-gradient(var(--line), var(--line)) center / 100% 2px no-repeat }
+.track > span { position: relative; display: block; height: 24px }
+.track i { position: absolute; top: 11px; height: 3px; background: var(--muted) }
+.track .face { position: absolute; top: 0; margin-left: -12px; border: 1px solid var(--ground) }
+.two { min-width: 36px; text-align: right }
+.two > span { display: block }
+.talk { margin-top: 8px; border-top: 1px solid var(--line); padding-top: 20px }
 .said { display: flex; gap: 12px }
 .said > div { flex: 1; min-width: 0 }
 .said > .round { background: none; margin: -8px -8px 0 0 }
@@ -210,13 +260,16 @@ button.mark:hover, a.mark:hover { background: var(--pane) }
 .own { position: relative; border-radius: 50% }
 .pen { position: absolute; right: -4px; bottom: -4px; width: 32px; height: 32px; border-radius: 50%; background: var(--main); color: var(--on-main); display: grid; place-items: center }
 .pen .icon { width: 18px; height: 18px }
-.column > .button.wide { margin-top: 20px }
+.follow { min-height: 52px; margin-top: 16px }
+.bio { margin-top: 16px; white-space: pre-wrap }
+.column > .pane { margin-top: 24px }
+.column > .both { margin-top: 12px }
 .column > h2 { margin: 32px 0 12px }
-.column > .four { margin: 24px 0 0 }
+.column > .four { margin: 24px 0 0; gap: 4px }
 .column > h2 + .four { margin-top: 0 }
-.column > .four .art { border-radius: 16px }
+.column > .four .art { border-radius: 8px }
 .column > p.muted { margin-top: 20px }
-.numbers { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 16px }
+.numbers { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px }
 .numbers b { display: block; font-size: 28px; line-height: 32px; font-weight: 300 }
 .goal { margin-top: 16px }
 .bar { display: block; height: 8px; border-radius: 4px; margin-top: 12px; background: linear-gradient(90deg, var(--ink) var(--full), var(--off) var(--full)) }
@@ -226,15 +279,27 @@ button.mark:hover, a.mark:hover { background: var(--pane) }
 .still-big h1 { font-size: 36px; line-height: 44px; font-weight: 300 }
 .still-big p { margin: 16px 0 20px; color: var(--muted); font-size: 18px; line-height: 28px }
 
-.join form { display: grid; margin-top: 32px }
-.join label { font-weight: 500; margin-bottom: 8px }
-.join input { width: 100%; min-height: 56px; border-radius: 28px; padding: 12px 24px; border: 1px solid var(--muted); background: var(--pane) }
-.join form .button { margin-top: 16px }
-.join .plain { margin-top: 4px !important }
+/* Signing in: covers on a wall that leans back, and one button. */
+.join { position: relative; min-height: calc(100dvh - 120px); display: grid; align-items: end; justify-items: center }
+.behind { position: absolute; left: calc(50% - 50vw); width: 100vw; top: -84px; height: 66vh; z-index: -1 }
+.words-in { width: 100%; max-width: 480px; padding: 40vh 4px 16px }
+.words-in > * { width: 100% }
+.words-in ul { display: grid; gap: 8px; margin: 16px 0 24px }
+.words-in li { display: flex; align-items: center; gap: 12px }
+.words-in li .icon { width: 20px; height: 20px }
+.words-in .button svg { width: 22px; height: 22px; margin-right: 8px }
+.words-in p.muted { text-align: center; margin-top: 12px }
+.words-in .problem:not(:empty) { margin: 0 0 16px }
+.server { display: grid }
+.server label { font-weight: 500; margin-bottom: 8px }
+.server input { width: 100%; min-height: 56px; border-radius: 28px; padding: 12px 24px; border: 1px solid var(--muted); background: none }
+.server .button { margin-top: 16px }
+.wall { position: relative; width: 100%; height: 100%; overflow: hidden; pointer-events: none; -webkit-mask: linear-gradient(rgb(0 0 0 / 38%), rgb(0 0 0 / 96%) 26%, rgb(0 0 0 / 74%) 54%, rgb(0 0 0 / 6%) 82%, transparent); mask: linear-gradient(rgb(0 0 0 / 38%), rgb(0 0 0 / 96%) 26%, rgb(0 0 0 / 74%) 54%, rgb(0 0 0 / 6%) 82%, transparent) }
+.plane { position: absolute; left: 50%; top: 50%; display: flex; gap: 12px; transform: translate(-50%, -50%) scale(var(--unit, 1)) perspective(760px) rotateX(44deg) rotateZ(-30deg) }
+.plane > div { flex: none; width: 150px; animation: fall linear infinite; will-change: transform }
+.plane img { display: block; width: 150px; height: 225px; object-fit: cover; border-radius: 16px; margin-bottom: 12px; background: var(--solid) }
+@keyframes fall { from { transform: translateY(calc(var(--round) * -1)) } to { transform: translateY(0) } }
 .problem:not(:empty) { margin-top: 12px; color: var(--rose) }
-.facts-list { display: grid; gap: 20px; margin-top: 24px }
-.facts-list li { display: flex; gap: 16px }
-.facts-list li > span > * { display: block }
 .search { display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 0 20px; border-radius: 28px; background: var(--pane); margin: 16px 0 24px }
 .search input { flex: 1; min-width: 0; height: 56px; border: 0; background: none; outline: 0; -webkit-appearance: none; appearance: none }
 .found { padding: 4px 0 }
@@ -283,23 +348,25 @@ footer p + p { margin-top: 8px }
 body.in footer { display: none }
 .nothing { padding: 20px }
 
-#hello { display: grid; gap: 40px; padding-top: 16px; margin-bottom: 40px }
-#hello h1 { font-size: 40px; line-height: 44px; font-weight: 300; letter-spacing: -.02em }
+#hello { position: relative; margin-bottom: 40px }
+#wall { position: absolute; left: calc(50% - 50vw); width: 100vw; top: -84px; height: 520px; z-index: -1 }
+#hello .intro { padding-top: 300px; max-width: 480px }
+#hello .intro > * { text-wrap: pretty }
+#hello h1 { text-wrap: balance; font-size: 40px; line-height: 44px; font-weight: 300; letter-spacing: -.02em }
 #hello p { margin-top: 16px; color: var(--muted); font-size: 18px; line-height: 28px }
 #hello p.fine { font-size: 14px; line-height: 20px }
 #hello .button { margin-top: 24px }
 .lately > h2 { margin-top: 0 }
-.phones { display: flex; justify-content: center; gap: 16px; height: 400px; overflow: hidden; -webkit-mask: linear-gradient(#000 72%, transparent); mask: linear-gradient(#000 72%, transparent) }
-.phones img { width: calc(50% - 8px); max-width: 300px; height: auto; align-self: flex-start; border-radius: 28px; border: 1px solid var(--edge) }
-.phones img + img { margin-top: 56px }
+.phones { display: flex; justify-content: center; gap: 16px; margin-top: 48px }
+.phones img { width: calc(50% - 8px); max-width: 300px; height: auto; border-radius: 28px; border: 1px solid var(--edge) }
 
 @media (max-width: 819px) {
   /* The place to write needs the foot of the page for itself. */
-  body.in[data-at=post] #dock { display: none }
+  body.in[data-at=post] #dock, body:not(.in)[data-at=you] #dock { display: none }
   body.in:is([data-at=home], [data-at=you]) header { display: none }
   body.in:is([data-at=home], [data-at=you]) main { padding-top: 12px }
 }
-@media (max-width: 359px) { .said.under { margin-left: 20px } .talk { padding: 16px } .tools { flex-wrap: wrap } .segments { flex: 1 0 100%; order: 1 } #dock { grid-template-columns: 120px 120px } #dock::before { width: 120px } }
+@media (max-width: 359px) { .said.under { margin-left: 20px } .tabs { gap: 12px } #dock { grid-template-columns: 120px 120px } #dock::before { width: 120px } }
 @media (min-width: 820px) {
   header { min-height: 88px }
   header, main, footer, #hello { padding-left: 32px; padding-right: 32px }
@@ -309,42 +376,38 @@ body.in footer { display: none }
   #dock::before { width: 80px; height: 72px }
   #dock.second::before { transform: translateY(100%) }
   #toast { bottom: 32px }
-  .game { display: grid; grid-template-columns: 320px minmax(0, 1fr); column-gap: 56px; grid-template-rows: auto auto auto 1fr; padding-top: 16px }
-  .game .who { grid-column: 2 }
-  .game .top { display: contents }
-  .game .top .art { grid-column: 1; grid-row: 1 / span 4; align-self: start; border-radius: 24px }
-  .game .rated { grid-column: 2; display: flex; align-items: center; gap: 24px; margin-top: 24px }
-  .game .rated .small { margin: 0 }
-  .game .rated:empty { margin: 0 }
-  .game .score { font-size: 88px }
-  .game .blocks { width: 280px; margin-top: 0 }
-  .game .card .blocks { width: auto; margin-top: 12px }
-  .game .rest, .game .named { grid-column: 2 }
-  #hello { grid-template-columns: 1fr 1fr; align-items: center; padding-top: 0 }
-  #hello h1 { font-size: 56px; line-height: 60px }
-  .phones { height: 600px }
-  .slim .many { grid-template-columns: repeat(4, 1fr) }
+  .page > .banner { top: -88px; height: 440px }
+  .page > .banner:not(.tall) img { object-position: 50% 30% }
+  .behind { top: -88px; height: 72vh }
+  .words-in { padding-bottom: 48px }
+  #wall { top: -88px; height: 720px; -webkit-mask: linear-gradient(90deg, transparent 20%, #000 62%); mask: linear-gradient(90deg, transparent 20%, #000 62%) }
+  #hello { display: grid; grid-template-columns: 1fr auto; column-gap: 48px; align-items: center; min-height: 620px }
+  #hello .intro { padding: 0 }
+  #hello h1 { font-size: 52px; line-height: 56px }
+  .phones { margin: 24px 0 0 }
+  .phones img { width: 240px; box-shadow: var(--cast) }
+  .phones img + img { margin-top: 56px }
 }
 @media (min-width: 820px) and (max-width: 1290px) { header, main, footer, #hello { padding-left: 144px } }
 @media (prefers-reduced-motion: reduce) { *, ::before, ::backdrop { transition: none !important; animation: none !important } }
 </style>
 <a class="skip button" href="#main">Skip to the page</a>
 <canvas id="sky" aria-hidden="true"></canvas>
-<div id="light" aria-hidden="true"></div>
 <header>
 <button id="back" class="round" aria-label="Back" hidden></button>
 <a class="brand" href="./"><svg viewBox="30 25 48 58" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round" d="M42 29h24a8 8 0 0 1 8 8v34a8 8 0 0 1-8 8H42a8 8 0 0 1-8-8V37a8 8 0 0 1 8-8z"/><path fill="currentColor" d="M41 58h5.500v13H41zM48.250 58h5.500v13h-5.500z"/><path fill="currentColor" opacity=".45" d="M55.500 58H61v13h-5.500z"/><path fill="currentColor" opacity=".3" d="M62.750 58h4.500v13h-4.500z"/></svg>Backlit</a>
 <a id="open" class="button slight quiet" href="https://github.com/back-lit/Backlit/releases/latest">Get the app</a>
 </header>
 <section id="hello">
-<div>
+<div id="wall" aria-hidden="true"></div>
+<div class="intro">
 <h1>A private log of the games you play</h1>
 <p>Rate what you finish, keep notes, and see what your year looked like. No account needed.</p>
 <p>Sign in with Bluesky if you like, to see what friends play.</p>
 <a id="get" class="button" href="https://github.com/back-lit/Backlit/releases/latest">Get Backlit for Android</a>
 <p class="small muted fine"><span id="version">For</span> Android 8 or newer. Android asks once whether your browser may install apps.</p>
 </div>
-<div class="phones"><img data-src="library.webp" width="390" height="844" alt="The library in Backlit, with the games being played at the top"><img data-src="profile.webp" width="390" height="844" alt="A profile in Backlit, with favorite games and the hours played"></div>
+<div class="phones"><img data-src="library.webp" width="390" height="844" alt="The library in Backlit, with the game being played at the top"><img data-src="profile.webp" width="390" height="844" alt="A profile in Backlit, with favorite games and the hours played"></div>
 </section>
 <main id="main" tabindex="-1"></main>
 <footer><div class="in small muted"><p>Backlit is a game log for Android. Your library is yours alone until you share something from it.</p><p><a href="https://github.com/back-lit/Backlit">Source code</a></p></div></footer>
@@ -365,9 +428,13 @@ const ICONS = {
   Back: 'M14 6l-6 6 6 6M8 12h12', More: 'M12 5.500v.01M12 12v.01M12 18.500v.01', Search: 'M11 5a6 6 0 1 0 0 12 6 6 0 0 0 0-12zM15.500 15.500L20 20', Close: 'M6 6l12 12M18 6L6 18', Next: 'M10 6l6 6-6 6',
   Bell: 'M6 16h12l-1.500-2.500V10a4.500 4.500 0 0 0-9 0v3.500zM10.500 19h3', Share: 'M12 15V4M8 8l4-4 4 4M5 13v6h14v-6', PersonAdd: 'M6 8.500a3.500 3.500 0 1 0 7 0 3.500 3.500 0 1 0-7 0M3.500 19.500c.600-3.600 2.900-5.500 6-5.500s5.400 1.900 6 5.500M18.500 7.500v6M15.500 10.500h6',
   Heart: 'M12 19.500S4.500 15 4.500 9.500a4 4 0 0 1 7.500-1.900 4 4 0 0 1 7.500 1.900C19.500 15 12 19.500 12 19.500z', Talk: 'M6.500 5h11A2.500 2.500 0 0 1 20 7.500v6a2.500 2.500 0 0 1-2.500 2.500H11l-4 3.500V16h-.500A2.500 2.500 0 0 1 4 13.500v-6A2.500 2.500 0 0 1 6.500 5z',
+  People: 'M5.500 8a3.500 3.500 0 1 0 7 0 3.500 3.500 0 1 0-7 0M3 19c0-3.300 2.700-5 6-5s6 1.700 6 5M16 5a3.500 3.500 0 0 1 0 6.500M17.500 14.400c2 .600 3.500 2.100 3.500 4.600', Star: 'M12 4.500l2.300 4.800 5.200.700-3.800 3.600.900 5.200-4.600-2.500-4.600 2.500.900-5.200L4.500 10l5.200-.700z',
   Send: 'M12 19V5M6 11l6-6 6 6', Phone: 'M8.500 3.500h7A1.500 1.500 0 0 1 17 5v14a1.500 1.500 0 0 1-1.500 1.500h-7A1.500 1.500 0 0 1 7 19V5a1.500 1.500 0 0 1 1.500-1.500zM11 17.500h2', Lock: 'M6.500 11h11v8.500h-11zM8.500 11V8a3.500 3.500 0 0 1 7 0v3', Edit: 'M5 19l1-4L16 5l3 3L9 18z',
 }
-const $ = id => document.getElementById(id), main = $('main'), light = $('light'), E = encodeURIComponent
+const BUTTERFLY = 'M5.202 2.857C7.954 4.922 10.913 9.110 12 11.358c1.087-2.247 4.046-6.436 6.798-8.501C20.783 1.366 24 .213 24 3.883c0 .732-.42 6.156-.667 7.037-.856 3.061-3.978 3.842-6.755 3.370 4.854.826 6.089 3.562 3.422 6.299-5.065 5.196-7.280-1.304-7.847-2.970-.104-.305-.152-.448-.153-.327 0-.121-.05.022-.153.327-.568 1.666-2.782 8.166-7.847 2.970-2.667-2.737-1.432-5.473 3.422-6.300-2.777.473-5.899-.308-6.755-3.369C.42 10.040 0 4.615 0 3.883c0-3.670 3.217-2.517 5.202-1.026z'
+// The games on the wall, by their number on Steam: the same as in the app.
+const WALL = [[1245620], [406550], [1145360], [555220], [292030, 'dd1c19c4e41b120ddfa35734cc31f79254c25082', 'library_capsule'], [730390, '35272c15d9854dae68f59a60168010c570b9d8b6'], [977880], [2379780], [1491670], [814380], [231200], [413150], [1030300, '5a63944159e3d0bf21246b87faaaf87bed08ce36', 'library_capsule'], [1562700], [620], [40700], [632470], [1809540], [1201270], [504230], [774361], [1903340, '8b21381a43ac5a535a838f723815f8fe14ceaf7c'], [368080, '0618badbe24259d341ef0fe78a3e9e528bcb281f'], [367520, '1eebc7e077ee345f126df35cd99c124273c4e4e3', 'library_capsule'], [753640], [505230], [1282730], [612390], [1062110], [1578650], [1687950], [683320], [1086940], [1496590], [2358720], [1931770]]
+const $ = id => document.getElementById(id), main = $('main'), E = encodeURIComponent
 const android = /Android/.test(navigator.userAgent), calm = matchMedia('(prefers-reduced-motion: reduce)')
 // Nobody gets to put this page inside another one and have people press its buttons there.
 const framed = window.top !== window.self
@@ -448,7 +515,7 @@ const markOf = async title => 'backlit:game/' + hex((await sha(bytes(core(title)
 
 // What is known
 
-const S = { me: null, follows: new Set(), followers: new Set(), barred: new Set(), likes: new Map(), people: {}, icons: {}, pages: {}, theirs: {}, posts: new Map(), said: new Map(), hearts: new Map(), wall: null, next: null, news: 0 }
+const S = { me: null, follows: new Set(), followers: new Set(), barred: new Set(), likes: new Map(), people: {}, icons: {}, intros: {}, pages: {}, theirs: {}, posts: new Map(), said: new Map(), hearts: new Map(), wall: null, next: null, news: 0 }
 const shelf = (name, value) => { try { if (value === undefined) return JSON.parse(localStorage.getItem('backlit.' + name)); if (value === null) localStorage.removeItem('backlit.' + name); else localStorage.setItem('backlit.' + name, JSON.stringify(value)) } catch (e) { return null } }
 const blocked = () => shelf('blocked') || []
 const hidden = did => S.barred.has(did) || blocked().includes(did)
@@ -465,17 +532,19 @@ const postOf = ({ uri, cid, value: v }) => {
   if (v.kind === 'goal') { const g = goalOf(thing); return g && g.done >= g.target ? { ...base, ...g, title: g.done + ' of ' + g.target + ' games finished', games: listed(thing.games, 1), words: '' } : null }
   const title = cut(thing.name && v.kind === 'list' ? thing.name : thing.title, 200), games = v.kind === 'list' ? listed(thing.games, 100) : []
   return title ? {
-    ...base, title, games, size: Math.max(games.length, num(thing.size, 0, 100000) || 0), studio: v.kind === 'list' ? '' : cut(thing.studio, 80), year: num(thing.year, 1950, 2100), score: num(v.score, 1, 100), before: num(v.before, 1, 100), minutes: num(v.minutes, 1, 6000000), platform: cut(v.platform, 40),
+    ...base, title, games, size: Math.max(games.length, num(thing.size, 0, 100000) || 0), steam: v.kind === 'list' ? null : num(thing.steam, 1, 1e9), studio: v.kind === 'list' ? '' : cut(thing.studio, 80), year: num(thing.year, 1950, 2100), score: num(v.score, 1, 100), before: num(v.before, 1, 100), minutes: num(v.minutes, 1, 6000000), platform: cut(v.platform, 40),
     words: cut(v.text, 3000, true), spoilers: v.spoilers === true, cover: coverOf(v.cover), rating: v.rating === true && v.kind !== 'list', progress: num(v.progress, 1, 100), edited: typeof v.editedAt === 'string', bluesky: typeof v.bluesky === 'string' && v.bluesky.startsWith('at://' + by + '/' + POST + '/') ? v.bluesky : null,
   } : null
 }
 const did = p => { const rated = p.score && 'rated it ' + points(p.score); return p.kind === 'goal' ? 'reached a goal for ' + p.year : p.rating && p.score && p.before && p.before !== p.score ? 'changed the score from ' + points(p.before) + ' to ' + points(p.score) : p.rating ? rated || 'reviewed' : rated && p.kind !== 'list' ? DOES[p.kind] + ' and ' + rated : DOES[p.kind] }
+/** The same with the game in it. The feed has no other line that names it. */
+const didWith = p => p.kind === 'list' || p.kind === 'goal' ? did(p) : p.rating && p.score && p.before && p.before !== p.score ? 'changed the score of ' + p.title + ' from ' + points(p.before) : (p.rating ? p.score ? 'rated' : 'reviewed' : DOES[p.kind]) + ' ' + p.title
 const keepPost = p => { if (p) S.posts.set(p.uri, p); return p }
 const fetchPost = async (by, key) => keepPost(postOf(await record(by, 'share', key)))
 const postsBy = async (who, most) => (await records(who, 'share', 1, most)).map(postOf).filter(Boolean).map(keepPost).sort((a, b) => b.at - a.at)
 
 const front = async who => {
-  try { const { value: v } = await record(who, 'profile', 'self'), g = v.page; S.icons[who] = cut(v.icon, 32); S.pages[who] = g && typeof g === 'object' ? { goal: goalOf(g.goal), favorites: listed(g.favorites, 4), shelves: (Array.isArray(g.shelves) ? g.shelves : []).filter(s => s && Object.hasOwn(SHELVES, s.id)).map(s => { const games = listed(s.games, 60); return { id: s.id, games, size: Math.max(games.length, num(s.size, 0, 100000) || 0) } }) } : null; return true }
+  try { const { value: v } = await record(who, 'profile', 'self'), g = v.page; S.icons[who] = cut(v.icon, 32); S.intros[who] = { bio: cut(v.bio, 300, true), banner: v.banner && coverOf(v.banner.cover) ? { cover: coverOf(v.banner.cover), x: num(v.banner.x, 0, 100) ?? 50, y: num(v.banner.y, 0, 100) ?? 50, zoom: num(v.banner.zoom, 100, 400) ?? 100 } : null }; S.pages[who] = g && typeof g === 'object' ? { goal: goalOf(g.goal), favorites: listed(g.favorites, 4), shelves: (Array.isArray(g.shelves) ? g.shelves : []).filter(s => s && Object.hasOwn(SHELVES, s.id)).map(s => { const games = listed(s.games, 60); return { id: s.id, games, size: Math.max(games.length, num(s.size, 0, 100000) || 0) } }) } : null; return true }
   catch (e) { if (e.status !== 400 && e.status !== 404) return null; S.icons[who] = ''; S.pages[who] = null; return false }
 }
 const personOf = p => ({ did: p.did, handle: p.handle === 'handle.invalid' ? '' : cut(p.handle, 253), name: cut(p.displayName, 64), about: cut(p.description, 300, true), avatar: /^https:\/\/cdn\.bsky\.app\//.test(p.avatar || '') ? p.avatar : '', flagged: (p.labels || []).some(l => l && FLAGS.includes(l.val) && !l.neg) })
@@ -561,7 +630,7 @@ const findPerson = async typed => {
 const signIn = async typed => {
   const who = typed ? await findPerson(typed) : null, d = await door(who ? (await home(who)).server : PLACES.home)
   const key = await crypto.subtle.generateKey({ name: 'ECDSA', namedCurve: 'P-256' }, false, ['sign', 'verify']), state = chance(18), secret = chance(48)
-  const pushed = await read(await form(key, d.push, { client_id: PLACES.client, response_type: 'code', redirect_uri: PLACES.back, scope: PLACES.scope, state, code_challenge: url64(await sha(bytes(secret))), code_challenge_method: 'S256', ...(who ? { login_hint: clean(typed) } : d.creates ? { prompt: 'create' } : {}) }))
+  const pushed = await read(await form(key, d.push, { client_id: PLACES.client, response_type: 'code', redirect_uri: PLACES.back, scope: PLACES.scope, state, code_challenge: url64(await sha(bytes(secret))), code_challenge_method: 'S256', ...(who ? { login_hint: clean(typed) } : {}) }))
   if (!pushed.request_uri) throw new Fail(0, 'Refused')
   await keep('pending', { who, key, state, secret, issuer: d.issuer, tokens: d.tokens, revoke: d.revoke })
   location.assign(d.page + '?' + new URLSearchParams({ client_id: PLACES.client, request_uri: pushed.request_uri }))
@@ -684,7 +753,7 @@ const art = (title, src, score, named) => {
 }
 const blocks = score => { const e = el('span', { class: 'blocks', 'aria-hidden': 'true' }); for (let i = 0; i < 10; i++) { const s = el('span'); s.style.setProperty('--full', Math.max(0, Math.min(10, score - i * 10)) * 10 + '%'); e.append(s) } return e }
 const toGame = title => '?game=' + E(title), toPost = p => '?post=' + p.by + '/' + E(p.key), toPerson = who => who === S.me ? '?show=you' : '?person=' + who
-const byline = (p, size) => el('a', { class: 'person', href: toPerson(p.by) }, face(p.by, size), el('span', '', el('span', '', el('b', '', person(p.by).name), ' ' + did(p)), el('span', 'muted small', [when(p.at), p.edited && 'edited', p.by === S.me && p.bluesky && 'also on Bluesky'].filter(Boolean).join(', '))))
+const byline = (p, words, more) => el('a', { class: 'person', href: toPerson(p.by) }, face(p.by), el('span', '', el('span', '', el('b', '', person(p.by).name), ' ' + (words || did(p))), el('span', 'muted small', [more, when(p.at), p.edited && 'edited', p.by === S.me && p.bluesky && 'also on Bluesky'].filter(Boolean).join(', '))))
 const facts = p => [p.platform, p.minutes && time(p.minutes), p.progress && p.progress + '% through'].filter(Boolean).join(', ')
 const wordsOf = p => !p.words ? null : p.spoilers ? el('button', { class: 'button quiet', onclick() { this.replaceWith(el('p', 'words', p.words)) } }, 'Show the review, it has spoilers') : el('p', 'words', p.words)
 /** A heart that fills with a ring and sparks around it, once, when it is pressed. */
@@ -698,20 +767,34 @@ const marks = p => {
   const n = talkOf(p.uri).length
   return el('div', 'marks', heartFor(p.uri, p.cid), el('a', { class: 'mark', href: toPost(p) + '#write' }, icon('Talk'), el('span', '', n ? many(n, 'comment', 'comments') : 'Comment')))
 }
+/** Where Steam keeps the wide picture of a game. Newer ones are elsewhere, and then what came with the post stands in. */
+const wide = p => p && p.steam ? ['library_hero.jpg', 'header.jpg'].map(f => 'https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/' + p.steam + '/' + f) : []
+/** The first of [all] that loads. A tall one is shown whole, so nothing of it is cut away. */
+const scene = (all, place) => {
+  const e = el('span', { class: 'scene', 'aria-hidden': 'true' }), left = all.filter(Boolean)
+  const next = () => { const src = left.shift(); if (src) e.replaceChildren(el('img', { alt: '', src, decoding: 'async', onload() { if (this.naturalHeight > this.naturalWidth && !place) e.classList.add('tall'); if (place) { this.style.objectPosition = place.x + '% ' + place.y + '%'; this.style.transform = 'scale(' + place.zoom / 100 + ')'; this.style.transformOrigin = this.style.objectPosition } this.classList.add('on') }, onerror: next })); else e.classList.add('bare') }
+  next(); return e
+}
+/** The picture across the head of a page. It runs out into the aurora. */
+const banner = (all, place) => { const s = scene(all, place); s.classList.add('banner'); return s }
+const fan = (by, games) => el('div', { class: 'fan', 'aria-hidden': 'true' }, games.map((g, i, all) => { const off = i - (all.length - 1) / 2, a = art(g.title, picture(by, g.cover)); a.style.transform = `translate(${72 * off}px, ${6 * off * off}px) rotate(${off * 6}deg)`; return a }))
 const strip = (by, games, kind) => el('div', kind || 'four', games.map(g => el('a', { href: toGame(g.title) }, art(g.title, picture(by, g.cover), g.score, true))))
-/** One share as a small post, as in the app. */
+/** One share in the feed: the game's wide art, with what was said about it on its foot. [own] is one on the page of its game, where the art is there already. */
 const card = (p, own) => {
-  const e = el('article', 'pane card'), foot = el('div')
-  const tell = () => { const first = talkOf(p.uri)[0]; foot.replaceChildren(marks(p), ...(first ? [el('a', { class: 'first', href: toPost(p) }, face(first.by, 'little'), el('span', 'muted', el('b', '', first.by === S.me ? 'You' : person(first.by).name), ' ' + first.text))] : [])) }
+  const list = p.kind === 'list', arted = !own && p.kind !== 'goal' && (!list || p.games.length), e = el('article', arted ? 'post' : 'pane card'), foot = el('div', 'foot'), box = arted ? el('div', 'body') : e
+  const tell = () => { const first = talkOf(p.uri)[0]; foot.replaceChildren(el('div', 'line', marks(p), p.by === S.me || arted ? round('More', 'More options', () => menu(p.by, p)) : null), ...(first && !arted ? [el('a', { class: 'first', href: toPost(p) }, face(first.by, 'little'), el('span', 'muted', el('b', '', first.by === S.me ? 'You' : person(first.by).name), ' ' + first.text))] : [])) }
   tell()
-  e.append(el('div', 'line', byline(p), p.by === S.me ? round('More', 'More options', () => menu(p.by, p)) : null))
-  if (p.kind === 'list') e.append(el('a', { class: 'name', href: toPost(p) }, p.title), el('p', 'muted small', many(p.size, 'game', 'games')), strip(p.by, p.games.slice(0, 4)))
-  else if (p.kind === 'goal') e.append(el('a', { class: 'name', href: toPost(p) }, p.title))
-  // On the page of a game its cover and name are there already.
-  else if (own) { if (p.score) e.append(blocks(p.score)); if (facts(p)) e.append(el('p', 'muted small', facts(p))) }
-  else e.append(el('div', 'about', el('a', { href: toPost(p), tabindex: -1, 'aria-hidden': 'true' }, art(p.title, picture(p.by, p.cover))), el('div', '', el('a', { class: 'name', href: toPost(p) }, p.title), p.studio ? el('p', 'small', el('span', 'muted', 'by '), p.studio) : null, p.score ? blocks(p.score) : null, facts(p) ? el('p', 'muted small', facts(p)) : null, el('a', { class: 'pill', href: toGame(p.title) }, 'All ratings', icon('Next')))))
-  const words = wordsOf(p); if (words) { if (words.tagName === 'P') words.classList.add('short'); e.append(words) }
-  e.append(foot)
+  if (arted) {
+    const lead = list ? p.games.find(g => g.cover) || p.games[0] : p, src = picture(p.by, lead.cover)
+    if (src) e.append(el('img', { class: 'tint', alt: '', src, loading: 'lazy', onerror() { this.remove() } }))
+    e.append(el('a', { href: toPost(p), 'aria-label': 'Open the post about ' + p.title }, scene([...wide(p), src])), box)
+  }
+  box.append(el('div', 'line', byline(p, own ? null : didWith(p)), p.score && !own ? el('span', { class: 'figure', role: 'img', 'aria-label': points(p.score) + ' out of 10' }, points(p.score)) : null))
+  if (list || p.kind === 'goal') box.append(el('a', { class: 'name', href: toPost(p) }, p.title), list ? el('p', 'muted small', many(p.size, 'game', 'games')) : '')
+  else if (own) { if (p.score) box.append(blocks(p.score)); if (facts(p)) box.append(el('p', 'muted small', facts(p))) }
+  else { const more = [p.studio && 'by ' + p.studio, !p.rating && facts(p)].filter(Boolean).join(', '); if (more) box.append(el('p', 'muted small', more)) }
+  const words = wordsOf(p); if (words) { if (words.tagName === 'P') words.classList.add('short'); box.append(words) }
+  box.append(foot)
   e.onclick = x => { if (!x.target.closest('a, button') && !String(getSelection())) go(toPost(p)) }
   seen(e, () => listen(p, 20).then(tell))
   return e
@@ -725,14 +808,15 @@ const bundled = posts => {
   }
   return out.flatMap(all => all.length >= 3 ? [all] : all.map(p => [p])).sort((a, b) => b[0].at - a[0].at)
 }
+/** Every game of a list, in the order it was given. */
+const rows = p => el('ol', 'rows', p.games.map((g, i) => el('li', '', el('a', { href: toGame(g.title) }, el('span', 'muted', String(i + 1)), art(g.title, picture(p.by, g.cover)), el('span', '', el('span', 'item', g.title), g.year ? el('span', 'muted small', String(g.year)) : null), g.score ? el('span', { class: 'figure small-figure', role: 'img', 'aria-label': points(g.score) + ' out of 10' }, points(g.score)) : null))), p.size > p.games.length ? el('li', 'muted', 'And ' + many(p.size - p.games.length, 'more game', 'more games')) : null)
 const cards = posts => bundled(posts).map(all => all.length === 1 ? card(all[0]) : el('article', 'pane card', el('div', 'line', el('a', { class: 'person', href: toPerson(all[0].by) }, face(all[0].by), el('span', '', el('span', '', el('b', '', person(all[0].by).name), ' rated ' + all.length + ' games'), el('span', 'muted small', when(all[0].at))))), el('div', 'four', all.map(p => el('a', { href: toPost(p) }, art(p.title, picture(p.by, p.cover), p.score, true))))))
 const watched = new WeakMap(), watcher = new IntersectionObserver(all => all.forEach(x => { if (!x.isIntersecting) return; watcher.unobserve(x.target); const f = watched.get(x.target); if (f) f() }), { rootMargin: '200px' })
 const seen = (e, f) => { watched.set(e, f); watcher.observe(e) }
 const faint = (n, kind) => el('div', { class: 'stack', role: 'status', 'aria-label': 'Loading' }, Array.from({ length: n }, () => el('div', 'faint ' + (kind || ''))))
 const empty = (title, text, ...more) => el('div', 'pane still', el('h2', '', title), text ? el('p', 'muted', text) : null, ...more)
-const shine = src => { const had = light.querySelector('img'); if (had && had.src === src) return; light.querySelectorAll('img').forEach(i => i.remove()); light.classList.toggle('lit', !!src); if (src) light.append(el('img', { alt: '', src, onload() { this.classList.add('on') } })) }
 // A title in capitals takes the largest size at which no word is cut.
-const fit = () => { const e = main.querySelector('.title'); if (!e) return; let size = Math.min(innerWidth < 820 ? .155 * innerWidth : 88, 1.9 * innerWidth / Math.sqrt(e.textContent.length + 4)); do e.style.fontSize = size + 'px'; while (e.scrollWidth > e.clientWidth && (size -= 2) > 22) }
+const fit = () => { const e = main.querySelector('.title'); if (!e) return; let size = Math.min(innerWidth < 820 ? .13 * innerWidth : 72, 1.9 * innerWidth / Math.sqrt(e.textContent.length + 4)); do e.style.fontSize = size + 'px'; while (e.scrollWidth > e.clientWidth && (size -= 2) > 22) }
 addEventListener('resize', fit); document.fonts.ready.then(() => fit())
 
 // The pages
@@ -774,13 +858,13 @@ const feed = async (into, live, mine, anew) => {
 const views = {
   async home(q, live, anew) {
     if (!S.me) {
-      $('hello').hidden = false; $('hello').querySelectorAll('img[data-src]').forEach(i => { i.src = i.dataset.src; i.removeAttribute('data-src') })
-      const into = el('div'); main.replaceChildren(el('section', 'column lately', el('h2', '', 'Shared lately on Backlit'), into)); return feed(into, live, false, anew)
+      $('hello').hidden = false; $('hello').querySelectorAll('img[data-src]').forEach(i => { i.src = i.dataset.src; i.removeAttribute('data-src') }); if (!$('wall').firstChild) $('wall').append(leaning())
+      const into = el('div'); main.replaceChildren(el('section', 'column lately', el('h2', '', 'Shared lately'), into)); return feed(into, live, false, anew)
     }
     const into = el('div'), mine = shelf('feed') === 'following'
     const pick = to => () => { shelf('feed', to); views.home(q, live) }, seg = (label, to, on) => el('button', { 'aria-pressed': String(on), onclick: pick(to) }, label)
     const bell = round('Bell', S.news ? 'Activity, ' + S.news + ' new' : 'Activity', () => go('?show=activity')); if (S.news) bell.append(el('i', 'dot'))
-    main.replaceChildren(el('div', 'column', el('h1', 'unseen', 'Home'), el('div', 'tools', el('div', { class: 'segments' + (mine ? ' second' : ''), role: 'group', 'aria-label': 'What to show' }, seg('Everyone', 'everyone', !mine), seg('Following', 'following', mine)), bell, round('PersonAdd', 'Find people', () => go('?show=people'))), into))
+    main.replaceChildren(el('div', 'column', el('h1', 'unseen', 'Home'), el('div', 'tools', el('div', { class: 'tabs', role: 'group', 'aria-label': 'What to show' }, seg('Everyone', 'everyone', !mine), seg('Following', 'following', mine)), bell, round('PersonAdd', 'Find people', () => go('?show=people'))), into))
     return feed(into, live, mine, anew)
   },
 
@@ -793,19 +877,12 @@ const views = {
     if (hidden(who)) return main.replaceChildren(empty('You blocked ' + person(who).name, '', el('button', { class: 'button quiet', onclick: () => menu(who) }, 'More options')))
     if (S.people[who] && S.people[who].flagged && who !== S.me && !S.follows.has(who) && !views.post.anyway) return main.replaceChildren(empty('Marked by Bluesky\u2019s moderators', 'It may show something you would rather not see.', el('button', { class: 'button quiet', onclick: () => { views.post.anyway = true; render() } }, 'Show it anyway')))
     document.title = p.title + ', shared from Backlit'
-    const name = el('h1', 'title', p.kind === 'list' || p.kind === 'goal' ? p.title : el('a', { href: toGame(p.title) }, p.title)), named = el('div', 'named', name), rest = el('div', 'rest'), out = el('article', p.kind === 'list' || p.kind === 'goal' ? 'slim' : 'game', el('div', 'line who', byline(p), round('Share', 'Send a link', () => send(linkTo(who, key))), round('More', 'More options', () => menu(who, p, () => go('./')))))
-    if (p.kind === 'list' || p.kind === 'goal') {
-      out.append(named)
-      if (p.kind === 'list') named.append(el('p', 'facts', many(p.size, 'game', 'games')), strip(who, p.games, 'many'))
-      shine(picture(who, (p.games.find(g => g.cover) || {}).cover))
-    } else {
-      const src = picture(who, p.cover), numbers = el('div', 'rated'); shine(src)
-      if (p.score) numbers.append(el('p', { class: 'score', role: 'img', 'aria-label': points(p.score) + ' out of 10' }, points(p.score)), blocks(p.score))
-      if (p.studio) named.append(el('p', 'facts', 'by ', el('b', '', p.studio)))
-      if (facts(p)) named.append(el('p', 'facts' + (p.studio ? ' tight' : ''), facts(p)))
-      out.append(el('div', 'top', art(p.title, src), numbers), named)
-    }
-    const talk = el('div'); rest.append(...[wordsOf(p), talk].filter(Boolean)); out.append(rest); main.replaceChildren(out); fit()
+    const list = p.kind === 'list', goal = p.kind === 'goal', rest = el('div', 'rest'), out = el('article', 'column page'), src = picture(who, p.cover)
+    const does = el('div', 'does', round('Share', 'Send a link', () => send(linkTo(who, key))), round('More', 'More options', () => menu(who, p, () => go('./'))))
+    if (list) out.append(does, fan(who, p.games.slice(0, 4)), el('h1', 'large', p.title), byline(p, null, many(p.size, 'game', 'games')))
+    else if (goal) out.append(does, el('h1', 'large', p.title), byline(p))
+    else out.append(banner([...wide(p), src]), does, el('div', 'over', el('h1', 'title', el('a', { href: toGame(p.title) }, p.title)), p.score ? el('p', { class: 'score', role: 'img', 'aria-label': points(p.score) + ' out of 10' }, points(p.score)) : null), p.studio ? el('p', 'facts', 'by ', el('b', '', p.studio)) : '', byline(p, null, facts(p)))
+    const talk = el('div', 'said-here'); rest.append(...[wordsOf(p), list ? rows(p) : null, talk].filter(Boolean)); out.append(rest); main.replaceChildren(out); fit()
     let to = null, shut = () => { }
     const field = el('textarea', { rows: 1, maxlength: 500, enterkeyhint: 'send', 'aria-label': 'Your comment', placeholder: 'Add comment...' }), sendIt = el('button', { class: 'round main', 'aria-label': 'Send comment', type: 'submit' }, icon('Send')), toward = el('p', { class: 'toward muted small', hidden: true })
     const aim = reply => { to = reply; toward.hidden = !reply; field.placeholder = reply ? 'Add reply...' : 'Add comment...'; toward.replaceChildren(...(reply ? ['Replying to ' + (reply.by === S.me ? 'yourself' : person(reply.by).name), el('button', { class: 'text', type: 'button', onclick: () => aim(null) }, 'Comment on the post instead')] : [])); if (reply) field.focus() }
@@ -829,7 +906,7 @@ const views = {
       if (!live()) return
       const all = talkOf(uri), there = talk.contains(S.me ? write : write.join)
       talk.querySelectorAll('.marks, .talk').forEach(x => x.remove())
-      talk.prepend(el('div', 'marks', heartFor(uri, p.cid), el('span', 'mark', icon('Talk'), many(all.length, 'comment', 'comments'))), ...(all.length ? [el('section', { class: 'pane talk', 'aria-label': 'Comments' }, all.map(said(fresh)))] : []))
+      talk.prepend(el('div', 'marks', heartFor(uri, p.cid), el('span', 'mark', icon('Talk'), many(all.length, 'comment', 'comments'))), ...(all.length ? [el('section', { class: 'talk', 'aria-label': 'Comments' }, all.map(said(fresh)))] : []))
       if (!there) talk.append(S.me ? write : write.join)
     }
     say(); if (location.hash === '#write') { if (S.me) field.focus(); else talk.scrollIntoView({ block: 'center' }) }
@@ -849,15 +926,17 @@ const views = {
     const { posts, back } = had
     const p = person(who), g = S.pages[who] || { favorites: [], shelves: [] }, scored = posts.filter(x => x.rating && x.score), best = g.favorites.length ? g.favorites.map(f => ({ ...f, href: toGame(f.title) })) : [...posts].filter(x => x.score && x.kind !== 'list').sort((a, b) => b.score - a.score).filter((x, i, all) => all.findIndex(y => core(y.title) === core(x.title)) === i).slice(0, 4).map(x => ({ ...x, href: toPost(x) }))
     document.title = p.name + ' on Backlit'
-    shine(picture(who, (best.find(x => x.cover) || {}).cover))
-    const joined = on => { const b = el('button', { class: 'button wide' + (on ? ' quiet' : ''), 'aria-pressed': String(on), onclick: async () => { if (needs()) return; b.disabled = true; await follow(who, !on); b.replaceWith(joined(S.follows.has(who))) } }, on ? 'Following' : 'Follow'); return b }
+    const joined = on => { const b = el('button', { class: 'button follow' + (on ? ' quiet' : ''), 'aria-pressed': String(on), onclick: async () => { if (needs()) return; b.disabled = true; await follow(who, !on); b.replaceWith(joined(S.follows.has(who))) } }, on ? 'Following' : 'Follow'); return b }
     const know = [p.handle && '@' + p.handle, back && (S.follows.has(who) ? 'You follow each other' : 'Follows you'), own && 'Follows ' + S.follows.size].filter(Boolean)
-    const out = el('div', 'column')
-    out.append(el('div', 'line', el('div', 'person big', own ? el('button', { class: 'own', 'aria-label': 'Change your picture', onclick: pickIcon }, face(who, 'huge'), el('span', 'pen', icon('Edit'))) : face(who, 'huge'), el('div', '', el('h1', '', p.name), know.map(f => el('p', 'muted small', f)))), round('Share', 'Send a link', () => send(linkTo(who))), round('More', 'More options', () => menu(who))))
+    const intro = S.intros[who] || {}, top = [...posts].filter(x => x.kind !== 'list' && x.kind !== 'goal').sort((a, b) => (b.score || 0) - (a.score || 0))[0], out = el('div', 'column page')
+    if (!hidden(who)) out.append(intro.banner ? banner([picture(who, intro.banner.cover)], intro.banner) : banner([...wide(top), picture(who, (best.find(x => x.cover) || top || {}).cover)]))
+    out.append(el('div', 'does', round('Share', 'Send a link', () => send(linkTo(who))), round('More', 'More options', () => menu(who))), el('div', 'person big', own ? el('button', { class: 'own', 'aria-label': 'Change your picture', onclick: pickIcon }, face(who, 'huge'), el('span', 'pen', icon('Edit'))) : face(who, 'huge'), el('div', '', el('h1', 'large', p.name), know.map(f => el('p', 'muted small', f)))))
+    if (intro.bio && !hidden(who)) out.append(el('p', 'bio', intro.bio))
     if (hidden(who)) { out.append(empty('You blocked ' + p.name, '')); return main.replaceChildren(out) }
     if (!own) out.append(joined(S.follows.has(who)))
     if (best.length) out.append(...(g.favorites.length ? [] : [el('h2', '', 'Highest scores')]), el('div', 'four', best.map(x => el('a', { href: x.href }, art(x.title, picture(who, x.cover), x.score, true)))))
-    if (scored.length) out.append(el('div', 'pane numbers', [[scored.length, scored.length === 1 ? 'rating' : 'ratings'], [posts.filter(x => x.words).length, posts.filter(x => x.words).length === 1 ? 'review' : 'reviews'], [points(Math.round(scored.reduce((n, x) => n + x.score, 0) / scored.length)), 'average score']].map(([n, label]) => el('p', '', el('b', '', String(n)), el('span', 'muted small', label)))))
+    if (scored.length) out.append(el('div', 'pane', el('div', 'numbers', [[scored.length, scored.length === 1 ? 'rating' : 'ratings'], [posts.filter(x => x.words).length, posts.filter(x => x.words).length === 1 ? 'review' : 'reviews'], [points(Math.round(scored.reduce((n, x) => n + x.score, 0) / scored.length)), 'average score']].map(([n, label]) => el('p', '', el('b', '', String(n)), el('span', 'muted small', label)))), spreadOf(scored.map(x => [x.score, 1]))))
+    if (S.me && !own) { const c = common(await postsOf(S.me), posts); if (!live()) return; if (c.pairs.length) out.append(el('a', { class: 'pane both', href: '?with=' + who }, el('span', '', el('span', 'item', 'You and ' + p.name), el('span', 'muted small', many(c.pairs.length, 'game', 'games') + ' in common')), c.pairs.length > 2 ? el('span', 'muted', c.agree + '% alike') : null, icon('Next'))) }
     if (g.goal) { const bar = el('span', { class: 'bar', 'aria-hidden': 'true' }); bar.style.setProperty('--full', Math.min(100, g.goal.done / g.goal.target * 100) + '%'); out.append(el('div', 'pane goal', el('p', '', el('b', '', g.goal.done + ' of ' + g.goal.target), ' games finished in ' + g.goal.year), bar)) }
     for (const s of g.shelves) if (s.games.length) out.append(el('h2', '', SHELVES[s.id], el('span', 'muted', ' ' + s.size)), strip(who, s.games.slice(0, 9), 'row'))
     out.append(el('h2', '', 'Shared lately'), posts.length ? el('div', 'stack', cards(posts.slice(0, 40))) : empty('Nothing shared yet', own ? 'To share a game, open its menu in the app.' : ''))
@@ -868,7 +947,7 @@ const views = {
   async game(q, live) {
     const title = cut(q.get('game'), 200), mark = await markOf(title), known = [...S.posts.values()].filter(p => p.kind !== 'list' && p.kind !== 'goal' && core(p.title) === core(title)), into = el('div', 'rest', faint(1))
     document.title = title + ' on Backlit'
-    const paint = all => { const p = all.find(x => x.cover) || all[0], studio = (all.find(x => x.studio) || {}).studio, src = p && picture(p.by, p.cover); shine(src); main.replaceChildren(el('article', 'game', el('div', 'top', art(title, src), el('div', 'rated')), el('div', 'named', el('h1', 'title', p ? p.title : title), studio ? el('p', 'facts', 'by ', el('b', '', studio)) : null), into)); fit() }
+    const paint = all => { const p = all.find(x => x.steam) || all.find(x => x.cover) || all[0], shot = all.find(x => x.cover), studio = (all.find(x => x.studio) || {}).studio; main.replaceChildren(el('article', 'column page', banner([...wide(p), shot && picture(shot.by, shot.cover)]), el('div', 'over', el('h1', 'title', p ? p.title : title), el('div', 'rated')), studio ? el('p', 'facts', 'by ', el('b', '', studio)) : '', into)); fit() }
     paint(known)
     const [scores, l, about] = await Promise.all([tally(mark), links(mark, 'share:said', 40), links(mark, 'share:about', 12)])
     const find = l => Promise.all((l ? l.from : []).map(x => turn(() => fetchPost(x.did, x.rkey)).catch(none))).then(all => all.filter(p => p && core(p.title) === core(title))), [said, others] = await Promise.all([find(l), find(about)]); await meet([...said, ...others].map(p => p.by))
@@ -877,9 +956,9 @@ const views = {
     const count = scores ? Object.values(scores).reduce((a, b) => a + b, 0) : 0, parts = []
     // Fewer than five say more about who they are from than about the game.
     if (count >= 5) {
-      const mean = Math.round(Object.entries(scores).reduce((n, [s, c]) => n + s * c, 0) / count), spread = Array(10).fill(0); for (const [s, c] of Object.entries(scores)) spread[Math.min(10, Math.max(1, Math.floor(s / 10))) - 1] += c
-      main.querySelector('.rated').append(el('p', { class: 'score', role: 'img', 'aria-label': points(mean) + ' out of 10 on average' }, points(mean)), blocks(mean), el('p', 'muted small', many(count, 'rating', 'ratings')))
-      const chart = el('div', { class: 'pane spread', role: 'img', 'aria-label': 'How many gave each score: ' + spread.map((n, i) => (i + 1) + ': ' + n).join(', ') }, spread.map((n, i) => { const bar = el('i'); bar.style.height = Math.max(3, n / Math.max(...spread) * 72) + 'px'; return el('span', '', bar, el('small', 'muted', String(i + 1))) })); parts.push(chart)
+      const mean = Math.round(Object.entries(scores).reduce((n, [s, c]) => n + s * c, 0) / count)
+      main.querySelector('.rated').append(el('p', { class: 'score', role: 'img', 'aria-label': points(mean) + ' out of 10 on average' }, points(mean)))
+      parts.push(el('div', 'pane', el('p', 'muted small', many(count, 'rating', 'ratings')), spreadOf(Object.entries(scores).map(([s, c]) => [+s, c]))))
     } else parts.push(el('p', 'muted', count ? many(count, 'rating', 'ratings') + ' so far. The average shows from five.' : l || scores ? 'No ratings yet' : 'The ratings did not load. Try again in a moment.'))
     parts.push(el('h2', '', 'Reviews'), reviews.length ? el('div', 'stack', reviews.map(p => card(p, true))) : el('p', 'muted', 'No reviews yet')); into.replaceChildren(...parts)
   },
@@ -887,13 +966,32 @@ const views = {
   async you(q, live, anew) {
     if (S.me) return views.person(q, live, anew, S.me)
     document.title = 'Sign in to Backlit'
-    const field = el('input', { type: 'text', autocomplete: 'username', autocapitalize: 'none', spellcheck: 'false', inputmode: 'url', maxlength: 300, placeholder: 'name.bsky.social', id: 'handle', 'aria-describedby': 'problem' }), problem = el('p', { id: 'problem', class: 'problem small', role: 'alert' }), button = el('button', { class: 'button wide', type: 'submit' }, 'Continue on Bluesky')
-    const WHY = { NoSuchHandle: 'No Bluesky account has this handle. It looks like name.bsky.social', Offline: 'Bluesky did not answer. Check your connection and try again', Cancelled: 'You turned the sign-in down on Bluesky' }, tell = e => { problem.textContent = WHY[e.code] || 'Bluesky did not accept the sign-in. Try again in a moment' }
-    const start = async handle => { problem.textContent = ''; button.disabled = true; button.textContent = 'Opening Bluesky'; try { await signIn(handle) } catch (e) { tell(e); if (handle) field.focus() } finally { button.disabled = false; button.textContent = 'Continue on Bluesky' } }
-    const fact = (i, title, text) => el('li', '', icon(i), el('span', '', el('b', '', title), el('span', 'muted small', text)))
-    main.replaceChildren(el('div', 'column join', el('h1', '', 'Follow what others play'), el('ul', 'facts-list', fact('Talk', 'Nothing is posted to Bluesky', 'Likes and comments stay in Backlit'), fact('Phone', 'Your library is in the app', 'Games are added and shared there'), fact('Lock', 'Your password stays with Bluesky', 'You type it on their page, never here')),
-      framed ? el('p', 'muted', 'Open this page by itself to sign in.') : el('form', { onsubmit: e => { e.preventDefault(); if (field.value.trim()) start(field.value); else field.focus() } }, el('label', { for: 'handle' }, 'Your Bluesky handle'), field, problem, button, el('button', { class: 'button plain wide', type: 'button', onclick: () => start(null) }, 'Create a free account')), el('p', 'muted small', 'You can read everything without an account.')))
+    const problem = el('p', { class: 'problem small', role: 'alert' }), button = el('button', { class: 'button wide', onclick: () => start(null) }), other = el('button', { class: 'button plain wide small', onclick: () => elsewhere() }, 'Use another server')
+    const label = busy => { button.disabled = other.disabled = busy; button.replaceChildren(svg('0 0 24 24', [[BUTTERFLY, 'currentColor']]), busy ? 'Opening Bluesky' : 'Continue with Bluesky') }
+    const WHY = { NoSuchHandle: 'No Bluesky account has this handle. It looks like name.bsky.social', Offline: 'Bluesky did not answer. Check your connection and try again', Cancelled: 'You turned the sign-in down on Bluesky' }, tell = (e, to = problem) => { to.textContent = WHY[e.code] || 'Bluesky did not accept the sign-in. Try again in a moment' }
+    const start = async (handle, to) => { problem.textContent = ''; label(true); try { await signIn(handle); return true } catch (e) { tell(e, to) } finally { label(false) } }
+    // For an account that lives somewhere else than on Bluesky's own server. Its handle says where.
+    const elsewhere = () => { const wrongs = el('p', { id: 'problem', class: 'problem small', role: 'alert' }), field = el('input', { type: 'text', autocomplete: 'username', autocapitalize: 'none', spellcheck: 'false', inputmode: 'url', maxlength: 300, placeholder: 'name.example.com', id: 'handle', 'aria-describedby': 'problem' }), yes = el('button', { class: 'button wide', type: 'submit' }, 'Continue')
+      sheet('Use another server', el('p', 'muted', 'For accounts that are not on bsky.social'), el('form', { class: 'server', onsubmit: async e => { e.preventDefault(); if (!field.value.trim()) return field.focus(); yes.disabled = true; wrongs.textContent = ''; if (!await start(field.value, wrongs)) field.focus(); yes.disabled = false } }, el('label', { for: 'handle' }, 'Your handle'), field, wrongs, yes)) }
+    label(false)
+    main.replaceChildren(el('div', 'join', el('div', 'behind', leaning()), el('div', 'words-in', el('h1', '', 'Share what you play'), el('ul', '', [['People', 'See what your friends are playing'], ['Star', 'Rate, review, and reply']].map(([i, t]) => el('li', '', icon(i), t))),
+      framed ? el('p', 'muted', 'Open this page by itself to sign in.') : [problem, button, el('p', 'muted small', 'New to Bluesky? Sign up on the same page.'), other])))
     if (views.you.why) { tell(views.you.why); views.you.why = null }
+  },
+
+  /** The visitor beside someone else, from what both have shared. */
+  async with(q, live) {
+    if (needs()) return
+    const who = q.get('with'); main.replaceChildren(el('div', 'faint tall'))
+    const [mine, theirs] = await Promise.all([postsOf(S.me), postsOf(who), meet([who]), home(who), home(S.me)]); if (!live()) return
+    const name = person(who).name, c = common(mine, theirs), far = Math.min(3, Math.floor(c.pairs.length / 2)), played = new Set(mine.map(p => core(p.title)))
+    document.title = 'You and ' + name + ' on Backlit'
+    const at = (d, n, aside = 0) => { const f = face(d, 'tiny'); f.style.left = `calc(${n}% + ${aside}px)`; return f }
+    const row = x => { const gap = el('i'); gap.style.left = Math.min(x.mine, x.theirs) + '%'; gap.style.width = x.apart + '%'; return el('a', { class: 'scale', href: toGame(x.post.title), 'aria-label': `${x.post.title}. You ${points(x.mine)}, ${name} ${points(x.theirs)}` }, art(x.post.title, picture(x.post.by, x.post.cover)), el('span', '', el('span', 'item', x.post.title), el('span', 'track', el('span', '', gap, at(who, x.theirs, x.apart < 5 ? x.theirs > x.mine ? 8 : -8 : 0), at(S.me, x.mine, x.apart < 5 ? x.theirs > x.mine ? -8 : 8 : 0)))), el('span', 'two', el('span', '', points(x.mine)), el('span', 'muted small', points(x.theirs)))) }
+    const loved = theirs.filter((p, i, all) => p.score >= 80 && p.kind !== 'list' && !played.has(core(p.title)) && all.findIndex(y => core(y.title) === core(p.title)) === i).sort((a, b) => b.score - a.score).slice(0, 12)
+    main.replaceChildren(el('div', 'column', el('div', 'pair', el('div', 'faces', face(S.me, 'huge'), face(who, 'huge')), c.pairs.length > 2 ? el('p', 'score', c.agree + '%') : null, el('h1', '', 'You and ' + name), el('p', 'muted', c.pairs.length ? many(c.pairs.length, 'game', 'games') + ' in common' + (c.pairs.length > 2 ? ', ' + points(Math.round(c.mean)) + ' apart on average' : '') : 'No game that you both rated yet')),
+      c.pairs.length < 4 ? c.pairs.map(row) : [el('h2', '', 'Closest'), ...c.pairs.slice(0, Math.min(3, c.pairs.length - far)).map(row), el('h2', '', 'Furthest apart'), ...c.pairs.slice(-far).reverse().map(row)],
+      loved.length ? [el('h2', '', name + ' loved, you have not shared'), strip(who, loved, 'row')] : null))
   },
 
   async people(q, live) {
@@ -934,6 +1032,19 @@ const views = {
     shelf('seen', all.flatMap(a => a.keys)); S.news = 0
   },
 }
+/** What someone shared, read again after two minutes. */
+const postsOf = async who => { let had = S.theirs[who]; if (!had || Date.now() - had.at > 120000) had = S.theirs[who] = { posts: await postsBy(who, 100), back: false, at: Date.now() }; return had.posts }
+/** The games two people both scored, the closest first, and what is left of the scale after the average distance between them. */
+const common = (mine, theirs) => {
+  const latest = all => { const out = new Map(); for (const p of [...all].sort((a, b) => b.at - a.at)) if (p.score && p.kind !== 'list' && p.kind !== 'goal' && !out.has(core(p.title))) out.set(core(p.title), p); return out }
+  const a = latest(mine), pairs = [...latest(theirs)].filter(([k]) => a.has(k)).map(([k, p]) => ({ post: p, mine: a.get(k).score, theirs: p.score, apart: Math.abs(a.get(k).score - p.score) })).sort((x, y) => x.apart - y.apart || y.theirs - x.theirs), mean = pairs.reduce((n, x) => n + x.apart, 0) / (pairs.length || 1)
+  return { pairs, mean, agree: Math.max(0, Math.round(100 - mean)), mine: a }
+}
+/** How often each score was given, as ten bars. */
+const spreadOf = scores => {
+  const spread = Array(10).fill(0); for (const [s, c] of scores) spread[Math.min(10, Math.max(1, Math.floor(s / 10))) - 1] += c
+  return el('div', { class: 'spread', role: 'img', 'aria-label': 'How often each score was given: ' + spread.map((n, i) => (i + 1) + ': ' + n).join(', ') }, spread.map((n, i) => { const bar = el('i'); bar.style.height = Math.max(3, n / Math.max(...spread) * 72) + 'px'; return el('span', '', bar, el('small', 'muted', String(i + 1))) }))
+}
 /** How many people gave each score. Null when the index is away. */
 const tally = async mark => {
   const q = new URLSearchParams({ subject: mark, source: ROOT + '.share:about', pathToOther: 'scored', limit: 100 }), scoreIn = s => { const m = /^backlit:score\/(\d{1,3})$/.exec(s || ''); return m && num(+m[1], 1, 100) }
@@ -964,6 +1075,7 @@ const asked = () => {
   const q = new URLSearchParams(location.search)
   if (q.has('post')) { const [d, k, more] = q.get('post').split('/'); if (DID.test(d) && isKey(k) && !more) return ['post', q] }
   else if (q.has('person')) { if (DID.test(q.get('person'))) return [q.get('person') === S.me ? 'you' : 'person', q] }
+  else if (q.has('with')) { if (DID.test(q.get('with')) && q.get('with') !== S.me) return ['with', q] }
   else if (q.has('game')) { if (cut(q.get('game'), 200)) return ['game', q] }
   else if (['you', 'people', 'activity'].includes(q.get('show'))) return [q.get('show'), q]
   return ['home', q]
@@ -973,12 +1085,11 @@ let depth = 0
 const render = async anew => {
   const mine = ++shown, live = () => mine === shown, [name, q] = asked()
   $('hello').hidden = true; if (name !== 'post') views.post.anyway = false
-  if (!['post', 'person', 'you', 'game'].includes(name) || (name === 'you' && !S.me)) shine(null)
   document.title = 'Backlit, a game log for Android'; dock(); header(name, q)
   try { await views[name](q, live, anew) } catch (e) {
     if (!live()) return
     const lost = e.status === 400 || e.status === 404
-    shine(null); main.replaceChildren(el('div', 'still-big', el('h1', '', name === 'post' ? 'This post is not there anymore' : 'This page cannot be shown'), el('p', '', name === 'post' && lost ? 'It was deleted by whoever shared it.' : 'Its server is not answering.'), lost ? null : el('button', { class: 'button quiet', onclick: () => render(true) }, 'Try again')))
+    main.replaceChildren(el('div', 'still-big', el('h1', '', name === 'post' ? 'This post is not there anymore' : 'This page cannot be shown'), el('p', '', name === 'post' && lost ? 'It was deleted by whoever shared it.' : 'Its server is not answering.'), lost ? null : el('button', { class: 'button quiet', onclick: () => render(true) }, 'Try again')))
   }
 }
 // The newest release on GitHub. Until it is known, and if GitHub does not answer, the buttons open its page there.
@@ -992,10 +1103,10 @@ const latest = async () => {
 const header = (name, q) => {
   const open = $('open'), shared = name === 'post' || name === 'person'
   $('back').hidden = !depth || name === 'home' || name === 'you'
-  open.hidden = !!S.me && !(android && shared)
+  open.hidden = !!S.me && !(android && shared) || name === 'you'
   if (android && shared) { const link = SCHEME + ':/open?' + (name === 'post' ? 'post=' + q.get('post') : 'person=' + q.get('person')); open.textContent = 'Open in app'; open.href = link; open.onclick = () => setTimeout(() => { if (document.visibilityState === 'visible') { toast('Backlit does not seem to be on this phone'); open.onclick = null; open.textContent = 'Get the app'; open.href = apk } }, 2000) }
-  else if (android || innerWidth >= 820) { open.textContent = innerWidth >= 820 ? 'Get Backlit for Android' : 'Get the app'; open.href = apk; open.onclick = null }
-  else { open.textContent = 'Sign in'; open.href = '?show=you'; open.onclick = null; if (name === 'you') open.hidden = true }
+  else if (name !== 'home' && (android || innerWidth >= 820)) { open.textContent = innerWidth >= 820 ? 'Get Backlit for Android' : 'Get the app'; open.href = apk; open.onclick = null }
+  else { open.textContent = 'Sign in'; open.href = '?show=you'; open.onclick = null }
 }
 const go = href => {
   const to = new URL(href, location.href)
@@ -1009,6 +1120,19 @@ document.addEventListener('click', e => {
 })
 $('back').append(icon('Back')); $('back').onclick = () => history.back()
 for (const a of $('dock').children) a.prepend(icon(a.dataset.tab === 'home' ? 'Home' : 'Person'))
+
+/** Covers on a wall that leans back, each column drifting down at its own pace. The style sheet stops it for whoever turned animations off. */
+const leaning = () => {
+  const box = el('div', { class: 'wall', 'aria-hidden': 'true' }), plane = el('div', 'plane'), fill = () => {
+    const unit = Math.min(1.35, Math.max(.8, box.clientWidth / 390)), w = box.clientWidth / unit, h = box.clientHeight / unit / .72, columns = Math.ceil((w * .87 + h * .5) * 1.32 / 162), rows = Math.ceil((w * .5 + h * .87) * 1.36 / 237) + 1
+    if (!w || fill.had === columns + ' ' + rows) return
+    fill.had = columns + ' ' + rows; plane.style.cssText = `width:${columns * 162}px;height:${(rows - 1) * 237}px;--unit:${unit}`
+    // Each column stands there twice, so it can start over without anyone seeing where.
+    plane.replaceChildren(...Array.from({ length: columns }, (_, c) => { const one = () => Array.from({ length: rows }, (_, r) => { const [app, folder, file] = WALL[(c * 6 + r) % WALL.length]; return el('img', { alt: '', decoding: 'async', src: 'https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/' + app + '/' + (folder ? folder + '/' : '') + (file || 'library_600x900') + '.jpg', onerror() { this.style.visibility = 'hidden' } }) }), e = el('div', '', one(), one()), round = rows * 237
+      e.style.cssText = `--round:${round}px;animation-duration:${round / [18, 27, 21, 30, 19, 25][c % 6]}s;animation-delay:${-([40, 170, 95, 10, 130, 60][c % 6]) / [18, 27, 21, 30, 19, 25][c % 6]}s`; return e }))
+  }
+  box.append(plane); new ResizeObserver(fill).observe(box); return box
+}
 
 /** The aurora from the app: three curtains of light, one behind the other. The hem of each is a slow wave, the light above it thins out, and soft folds wander along it. */
 const aurora = () => {
@@ -1032,7 +1156,7 @@ const aurora = () => {
     ink.putImageData(image, 0, 0)
   }
   // It rests when nobody is looking, and after two minutes without a touch.
-  const step = t => { if (!calm.matches) requestAnimationFrame(step); if (document.hidden || light.classList.contains('lit') || Date.now() - busy > 120000 || t - last < 50) return; last = t; paint(t / 1000 + 40) }
+  const step = t => { if (!calm.matches) requestAnimationFrame(step); if (document.hidden || Date.now() - busy > 120000 || t - last < 50) return; last = t; paint(t / 1000 + 40) }
   for (const e of ['pointermove', 'scroll', 'keydown', 'touchstart']) addEventListener(e, () => { busy = Date.now() }, { passive: true })
   addEventListener('resize', () => paint(last / 1000 + 40)); day.addEventListener('change', () => paint(last / 1000 + 40)); paint(40); requestAnimationFrame(step)
 }
