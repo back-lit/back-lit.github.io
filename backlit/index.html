@@ -2,7 +2,7 @@
 <html lang="en">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-eCPiFUqI89qRc0sThJuiOaiuSwfMS5NwrbhTfe/CZHo='; style-src 'unsafe-inline'; font-src 'self'; img-src 'self' https:; manifest-src 'self'; connect-src https:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-B5u8MBbsvfDzhhTebqHof+BVPYGfu6NuF0c2/czj5yI='; style-src 'unsafe-inline'; font-src 'self'; img-src 'self' https:; manifest-src 'self'; connect-src https:; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="description" content="Rate the games you play, see what friends play, and keep a private log on your phone.">
 <meta name="theme-color" content="#090a0c" media="(prefers-color-scheme: dark)">
@@ -135,6 +135,11 @@ main { flex: 1; padding-bottom: 48px }
 .post::before { content: ''; grid-area: 1 / 1; aspect-ratio: 2 / 3; align-self: start }
 .side { grid-area: 1 / 1 / 2 / 2; position: absolute; inset: 0; display: grid }
 .side.of-four { grid-template: 1fr 1fr / 1fr 1fr }
+.side.of-three { grid-template: 1fr 1fr / 1fr 1fr }
+.side.of-three .art:last-child { grid-column: 1 / 3 }
+.post .rated a { display: flex; align-items: center; gap: 8px; min-height: 48px; color: inherit; text-decoration: none }
+.post .rated .item { flex: 1; min-width: 0; font-weight: 600; font-size: 15px; line-height: 20px }
+.post .rated .small-figure { font-size: 24px; line-height: 28px }
 .side .art { aspect-ratio: auto; border-radius: 0; min-height: 0 }
 .post .body { grid-area: 1 / 2; display: flex; flex-direction: column; min-width: 0; padding: 12px 12px 0 16px }
 .post .foot { margin-top: auto }
@@ -536,12 +541,14 @@ const hidden = did => S.barred.has(did) || blocked().includes(did)
 
 const coverOf = blob => { const c = blob && blob.ref && blob.ref.$link; return CID.test(c || '') ? c : null }
 const listed = (all, most) => (Array.isArray(all) ? all : []).slice(0, most).map(g => g && cut(g.title, 200) ? { title: cut(g.title, 200), year: num(g.year, 1950, 2100), score: num(g.score, 1, 100), cover: coverOf(g.cover) } : null).filter(Boolean)
+/** A clock a little ahead is forgiven. Anything further goes to the end, or it would be the newest at every look. */
+const timeOf = v => { const at = Date.parse(v.createdAt) || 0; return at > Date.now() + 864e5 ? 0 : Math.min(at, Date.now()) }
 const goalOf = g => { const year = num(g && g.year, 1950, 2100), target = num(g && g.target, 1, 10000), done = num(g && g.done, 0, 10000); return year && target && done !== null ? { year, target, done } : null }
 /** Reads a share. Null for anything that is not one, as everyone writes to their own server whatever they like. */
 const postOf = ({ uri, cid, value: v }) => {
   const [by, kind, key] = String(uri).slice(5).split('/')
   if (!String(uri).startsWith('at://') || !DID.test(by) || kind !== ROOT + '.share' || !isKey(key) || !v || !Object.hasOwn(DOES, v.kind)) return null
-  const thing = v[v.kind === 'list' ? 'list' : v.kind === 'goal' ? 'goal' : 'game'], made = Math.min(Date.parse(v.createdAt) || 0, Date.now()), base = { uri, cid: cut(cid, 200), by, key, kind: v.kind, at: made }
+  const thing = v[v.kind === 'list' ? 'list' : v.kind === 'goal' ? 'goal' : 'game'], made = timeOf(v), base = { uri, cid: cut(cid, 200), by, key, kind: v.kind, at: made }
   if (!thing || typeof thing !== 'object') return null
   if (v.kind === 'goal') { const g = goalOf(thing); return g && g.done >= g.target ? { ...base, ...g, title: g.done + ' of ' + g.target + ' games finished', games: listed(thing.games, 1), words: '' } : null }
   const title = cut(thing.name && v.kind === 'list' ? thing.name : thing.title, 200), games = v.kind === 'list' ? listed(thing.games, 100) : []
@@ -798,18 +805,18 @@ const strip = (by, games, kind) => el('div', kind || 'four', games.map(g => el('
 const boxed = (title, all) => { const e = art(title, null), left = all.filter(Boolean); const next = () => { const src = left.shift(); if (src) e.append(el('img', { alt: '', src, loading: 'lazy', decoding: 'async', onload() { this.classList.add('on') }, onerror() { this.remove(); next() } })) }; next(); return e }
 /** One share in the feed: the game's box down its left side, with what was said beside it. [own] is one on the page of its game, where the art is there already. */
 const card = (p, own) => {
-  const list = p.kind === 'list', arted = !own && p.kind !== 'goal' && (!list || p.games.length), e = el('article', arted ? 'post' : 'pane card'), foot = el('div', 'foot'), box = arted ? el('div', 'body') : e
+  const list = p.kind === 'list', goal = p.kind === 'goal', several = list || goal, arted = !own && (!several || p.games.length), e = el('article', arted ? 'post' : 'pane card'), foot = el('div', 'foot'), box = arted ? el('div', 'body') : e
   const tell = () => { const first = talkOf(p.uri)[0]; foot.replaceChildren(el('div', 'line', marks(p, arted), p.by === S.me || arted ? round('More', 'More options', () => menu(p.by, p)) : null), ...(first && !arted ? [el('a', { class: 'first', href: toPost(p) }, face(first.by, 'little'), el('span', 'muted', el('b', '', first.by === S.me ? 'You' : person(first.by).name), ' ' + first.text))] : [])) }
   tell()
   if (arted) {
-    const lead = list ? p.games.find(g => g.cover) || p.games[0] : p, src = picture(p.by, lead.cover)
+    const lead = several ? p.games.find(g => g.cover) || p.games[0] : p, src = picture(p.by, lead.cover)
     if (src) e.append(el('img', { class: 'tint', alt: '', src, loading: 'lazy', onerror() { this.remove() } }))
-    e.append(el('a', { class: list && p.games.length > 3 ? 'side of-four' : 'side', href: toPost(p), 'aria-label': 'Open the post about ' + p.title }, ...(list && p.games.length > 3 ? p.games.slice(0, 4).map(g => art(g.title, picture(p.by, g.cover))) : [boxed(lead.title, [!list && p.steam && 'https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/' + p.steam + '/library_600x900.jpg', src])])), box)
+    e.append(el('a', { class: list && p.games.length > 3 ? 'side of-four' : 'side', href: toPost(p), 'aria-label': 'Open the post about ' + p.title }, ...(list && p.games.length > 3 ? p.games.slice(0, 4).map(g => art(g.title, picture(p.by, g.cover))) : [boxed(lead.title, [!several && p.steam && 'https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/' + p.steam + '/library_600x900.jpg', src])])), box)
   }
   const score = () => p.score && !own ? el('span', { class: 'figure', role: 'img', 'aria-label': points(p.score) + ' out of 10' }, points(p.score)) : null
   if (arted) {
-    box.append(byline(p, didIt(p)), el('div', 'line', el('span', 'what', el('a', { class: 'name', href: toPost(p) }, p.title), el('span', 'muted small', list ? many(p.size, 'game', 'games') : p.studio ? 'by ' + p.studio.split(',')[0].trim() : '')), list ? null : score()))
-    if (!list && !p.rating && facts(p)) box.append(el('p', 'muted small', facts(p)))
+    box.append(byline(p, didIt(p)), goal ? el('div', 'line', el('span', 'what', el('a', { class: 'name', href: toPost(p) }, p.title), el('span', 'muted small', 'Most liked: ' + p.games[0].title + (p.games[0].score ? ', ' + points(p.games[0].score) : '')))) : el('div', 'line', el('span', 'what', el('a', { class: 'name', href: toPost(p) }, p.title), el('span', 'muted small', list ? many(p.size, 'game', 'games') : p.studio ? 'by ' + p.studio.split(',')[0].trim() : '')), list ? null : score()))
+    if (!several && !p.rating && facts(p)) box.append(el('p', 'muted small', facts(p)))
   } else {
     box.append(el('div', 'line', byline(p)))
     if (own) { if (p.score) box.append(blocks(p.score)); if (facts(p)) box.append(el('p', 'muted small', facts(p))) }
@@ -832,7 +839,18 @@ const bundled = posts => {
 }
 /** Every game of a list, in the order it was given. */
 const rows = p => el('ol', 'rows', p.games.map((g, i) => el('li', '', el('a', { href: toGame(g.title) }, el('span', 'muted', String(i + 1)), art(g.title, picture(p.by, g.cover)), el('span', '', el('span', 'item', g.title), g.year ? el('span', 'muted small', String(g.year)) : null), g.score ? el('span', { class: 'figure small-figure', role: 'img', 'aria-label': points(g.score) + ' out of 10' }, points(g.score)) : null))), p.size > p.games.length ? el('li', 'muted', 'And ' + many(p.size - p.games.length, 'more game', 'more games')) : null)
-const cards = posts => bundled(posts).map(all => all.length === 1 ? card(all[0]) : el('article', 'pane card', el('div', 'line', el('a', { class: 'person', href: toPerson(all[0].by) }, face(all[0].by), el('span', '', el('span', '', el('b', '', person(all[0].by).name), ' rated ' + all.length + ' games'), el('span', 'muted small', when(all[0].at))))), el('div', 'four', all.map(p => el('a', { href: toPost(p) }, art(p.title, picture(p.by, p.cover), p.score, true))))))
+/** Several ratings as one post. Each title opens its own, and the heart is for the newest. */
+const ratedCard = all => {
+  const p = all[0], first = all.find(x => x.cover) || p, src = picture(first.by, first.cover), foot = el('div', 'foot'), games = el('div', 'rated')
+  const tell = () => foot.replaceChildren(el('div', 'line', marks(p, true), round('More', 'More options', () => menu(p.by, p))))
+  const name = some => games.replaceChildren(...some.map(x => el('a', { href: toPost(x) }, el('span', 'item', x.title), el('span', { class: 'figure small-figure', role: 'img', 'aria-label': points(x.score) + ' out of 10' }, points(x.score)))), ...(some.length < all.length ? [el('button', { class: 'button quiet', type: 'button', onclick: () => name(all) }, 'And ' + many(all.length - some.length, 'more game', 'more games'))] : []))
+  name(all.length <= 5 ? all : all.slice(0, 4)); tell()
+  const e = el('article', 'post', src ? el('img', { class: 'tint', alt: '', src, loading: 'lazy', onerror() { this.remove() } }) : null, el('a', { class: all.length > 3 ? 'side of-four' : 'side of-three', href: toPost(p), 'aria-label': 'Open the post about ' + p.title }, ...all.slice(0, 4).map(x => art(x.title, picture(x.by, x.cover)))), el('div', 'body', byline(p, 'rated ' + all.length + ' games'), games, foot))
+  e.onclick = x => { if (!x.target.closest('a, button') && !String(getSelection())) go(toPost(p)) }
+  seen(e, () => listen(p, 20).then(tell))
+  return e
+}
+const cards = posts => bundled(posts).map(all => all.length === 1 ? card(all[0]) : ratedCard(all))
 const watched = new WeakMap(), watcher = new IntersectionObserver(all => all.forEach(x => { if (!x.isIntersecting) return; watcher.unobserve(x.target); const f = watched.get(x.target); if (f) f() }), { rootMargin: '200px' })
 const seen = (e, f) => { watched.set(e, f); watcher.observe(e) }
 const faint = (n, kind) => el('div', { class: 'stack', role: 'status', 'aria-label': 'Loading' }, Array.from({ length: n }, () => el('div', 'faint ' + (kind || ''))))
