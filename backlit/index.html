@@ -2,7 +2,7 @@
 <html lang="en">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-O9LiDQZFRU8obz+QdiFNrdbaHAK0GvTjSNiDgHwKg1c='; style-src 'unsafe-inline'; font-src 'self'; img-src 'self' https:; manifest-src 'self'; connect-src https:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-ziRLx5T8QyaiNDU/waQIKqdknBfv+j6n6LmlO1xtAwc='; style-src 'unsafe-inline'; font-src 'self'; img-src 'self' https:; manifest-src 'self'; connect-src https:; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="description" content="Rate the games you play, see what friends play, and keep a private log on your phone.">
 <meta name="theme-color" content="#090a0c" media="(prefers-color-scheme: dark)">
@@ -534,7 +534,7 @@ const markOf = async title => 'backlit:game/' + hex((await sha(bytes(core(title)
 
 // What is known
 
-const S = { me: null, follows: new Set(), followers: new Set(), barred: new Set(), likes: new Map(), people: {}, icons: {}, intros: {}, pages: {}, theirs: {}, posts: new Map(), said: new Map(), hearts: new Map(), wall: null, next: null, news: 0 }
+const S = { me: null, follows: new Set(), followers: new Set(), barred: new Set(), likes: new Map(), people: {}, icons: {}, intros: {}, pages: {}, theirs: {}, posts: new Map(), said: new Map(), hearts: new Map(), wall: null, leaf: new Map(), near: null, next: null, news: 0 }
 const shelf = (name, value) => { try { if (value === undefined) return JSON.parse(localStorage.getItem('backlit.' + name)); if (value === null) localStorage.removeItem('backlit.' + name); else localStorage.setItem('backlit.' + name, JSON.stringify(value)) } catch (e) { return null } }
 const blocked = () => shelf('blocked') || []
 const hidden = did => S.barred.has(did) || blocked().includes(did)
@@ -684,7 +684,7 @@ const session = stale => locked(async () => {
   await read(r); const fresh = t.sub === s.did && sessionOf(t, s); if (!fresh) throw new Fail(0, 'Refused')
   await keep('session', fresh); return fresh
 })
-const gone = () => { shelf('me', null); Object.assign(S, { me: null, follows: new Set(), followers: new Set(), barred: new Set(), likes: new Map(), news: 0 }); following = null; dock() }
+const gone = () => { shelf('me', null); Object.assign(S, { me: null, follows: new Set(), followers: new Set(), barred: new Set(), likes: new Map(), near: null, news: 0 }); following = null; dock() }
 /** The visitor's own server, asked as them. */
 const call = async (name, body, headers) => {
   const go = s => proven(s.key, 'POST', s.server + '/xrpc/' + name, s.access, { 'Content-Type': 'application/json', ...headers }, JSON.stringify(body))
@@ -851,6 +851,27 @@ const bundled = posts => {
   }
   return out.flatMap(all => all.length >= 3 ? [all] : all.map(p => [p])).sort((a, b) => b[0].at - a[0].at)
 }
+/** The same as arranged in Records.kt: newer days first, and within a day posts about the visitor's games, with words, or by people close to them move up some hours. */
+const arranged = lines => {
+  const games = S.near ? S.near.games : new Set(), close = d => S.follows.has(d) || !!S.near && S.near.people.has(d), out = [], groups = new Map()
+  const nudge = ([p, ...more]) => 36e5 * (p.by === S.me ? 11 : (close(p.by) ? 5 : 0) + ([p, ...more].some(x => x.kind !== 'list' && x.kind !== 'goal' && games.has(core(x.title))) ? 4 : 0) + (p.words ? 2 : 0))
+  const about = all => all.length === 1 && all[0].kind !== 'list' && all[0].kind !== 'goal' ? core(all[0].title) : null, alike = (a, b) => a[0].by === b[0].by || about(a) !== null && about(a) === about(b)
+  for (const l of lines) { const at = new Date(l[0].at), key = String(S.leaf.get(l[0].uri) || 0).padStart(6, '0') + ' ' + String(1e8 - Math.floor((at - at.getTimezoneOffset() * 6e4) / 864e5)); groups.set(key, [...(groups.get(key) || []), l]) }
+  for (const key of [...groups.keys()].sort()) {
+    const left = groups.get(key).map(l => [l[0].at + nudge(l), l]).sort((a, b) => b[0] - a[0]).map(x => x[1])
+    while (left.length) {
+      const count = {}, fits = l => !out.length || !alike(out[out.length - 1], l); for (const l of left) count[l[0].by] = (count[l[0].by] || 0) + 1
+      const next = left.findIndex(l => count[l[0].by] * 2 > left.length && fits(l)); out.push(left.splice(next >= 0 ? next : Math.max(0, left.findIndex(fits)), 1)[0])
+    }
+  }
+  return out
+}
+/** Whom the visitor's people follow, and the games the visitor shared something about. Their library itself stays in the app. */
+const closeBy = async () => {
+  const me = S.me, of = [...S.follows].sort().join(); if (!me || S.near && S.near.me === me && S.near.of === of) return
+  const [theirs, own] = await Promise.all([Promise.all([...S.follows].filter(d => !hidden(d)).slice(0, 40).map(d => turn(() => records(d, 'follow')).catch(() => []))), postsBy(me, 100).catch(() => [])])
+  if (S.me === me) S.near = { me, of, people: new Set(theirs.flat().map(r => r.value.subject).filter(d => DID.test(d))), games: new Set(own.filter(p => p.kind !== 'list' && p.kind !== 'goal').map(p => core(p.title))) }
+}
 /** Every game of a list, in the order it was given. */
 const rows = p => el('ol', 'rows', p.games.map((g, i) => el('li', '', el('a', { href: toGame(g.title) }, el('span', 'muted', String(i + 1)), art(g.title, picture(p.by, g.cover)), el('span', '', el('span', 'item', g.title), g.year ? el('span', 'muted small', String(g.year)) : null), g.score ? el('span', { class: 'figure small-figure', role: 'img', 'aria-label': points(g.score) + ' out of 10' }, points(g.score)) : null))), p.size > p.games.length ? el('li', 'muted', 'And ' + many(p.size - p.games.length, 'more game', 'more games')) : null)
 /** Several ratings as one post. Each title opens its own, and the heart is for the newest. */
@@ -864,7 +885,7 @@ const ratedCard = all => {
   seen(e, () => listen(p, 20).then(tell))
   return e
 }
-const cards = posts => bundled(posts).map(all => all.length === 1 ? card(all[0]) : ratedCard(all))
+const cards = (posts, order = x => x) => order(bundled(posts)).map(all => all.length === 1 ? card(all[0]) : ratedCard(all))
 const watched = new WeakMap(), watcher = new IntersectionObserver(all => all.forEach(x => { if (!x.isIntersecting) return; watcher.unobserve(x.target); const f = watched.get(x.target); if (f) f() }), { rootMargin: '200px' })
 const seen = (e, f) => { watched.set(e, f); watcher.observe(e) }
 const faint = (n, kind) => el('div', { class: 'stack', role: 'status', 'aria-label': 'Loading' }, Array.from({ length: n }, () => el('div', 'faint ' + (kind || ''))))
@@ -892,6 +913,7 @@ const wall = async further => {
   }
   found = found.filter(Boolean).sort((a, b) => b.at - a.at); await meet(found.map(p => p.by))
   if (found.length && !found.some(p => S.people[p.by])) throw new Fail(0, 'Offline')
+  if (!further) S.leaf.clear(); const leaf = further ? Math.max(0, ...S.leaf.values()) + 1 : 0; for (const p of found) if (!S.leaf.has(p.uri)) S.leaf.set(p.uri, leaf)
   S.wall = [...new Set([...(further ? S.wall : []), ...found.map(p => p.uri)])]; S.next = l && l.from.length ? l.more : null
 }
 const nearby = async () => {
@@ -901,14 +923,14 @@ const nearby = async () => {
 const feed = async (into, live, mine, anew) => {
   const ready = () => mine ? following : S.wall && fewer(S.wall.map(u => S.posts.get(u)).filter(p => p && shows(p.by)).sort((a, b) => b.at - a.at))
   const show = () => {
-    const all = ready(), more = !mine && S.next && el('div', 'end', faint(1)), out = el('div', 'stack', cards(all), more)
+    const all = ready(), more = !mine && S.next && el('div', 'end', faint(1)), out = el('div', 'stack', cards(all, mine ? undefined : arranged), more)
     if (!all.length && !more) out.append(mine && !S.follows.size ? empty('Nobody to follow yet', '', el('a', { class: 'button', href: '?show=people' }, 'Find people')) : empty('Nothing shared yet', '', el('a', { class: 'button', href: '?show=people' }, 'Find people')))
     into.replaceChildren(out)
     if (more) seen(more, async () => { try { await wall(true); if (live()) { const y = scrollY; show(); scrollTo(0, y) } } catch (e) { more.replaceChildren(el('button', { class: 'button quiet', onclick: () => { more.replaceChildren(faint(1)); watcher.observe(more) } }, 'Older posts did not load. Try again')) } })
   }
   if (ready()) show(); else into.replaceChildren(faint(3))
   if (ready() && !anew) return
-  try { await (mine ? nearby() : wall()); if (live()) show() } catch (e) { if (live() && !ready()) into.replaceChildren(empty('Bluesky did not answer', 'Check your connection.', el('button', { class: 'button', onclick: () => render(true) }, 'Try again'))) }
+  try { await (mine ? nearby() : Promise.all([wall(), Promise.race([closeBy().catch(none), new Promise(r => setTimeout(r, 2500))])])); if (live()) show() } catch (e) { if (live() && !ready()) into.replaceChildren(empty('Bluesky did not answer', 'Check your connection.', el('button', { class: 'button', onclick: () => render(true) }, 'Try again'))) }
 }
 const views = {
   async home(q, live, anew) {
