@@ -2,7 +2,7 @@
 <html lang="en">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-BDg+Gp25WPbnMgDiLU0BJn9utZTLlxmXGVNNwmsrkZc='; style-src 'unsafe-inline'; font-src 'self'; img-src 'self' https: blob:; manifest-src 'self'; connect-src https:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-2H5llXYNB4tv09vwAdDfE11mrIuvrzcdQihxQWG1d9o='; style-src 'unsafe-inline'; font-src 'self'; img-src 'self' https: blob:; manifest-src 'self'; connect-src https:; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="description" content="Rate the games you play, keep a private log of them, and see what friends play.">
 <meta name="theme-color" content="#090a0c" media="(prefers-color-scheme: dark)">
@@ -347,6 +347,8 @@ select option { background: var(--solid); color: var(--ink) }
 .picked .art { width: 168px }
 .picked h3 { margin: 8px 0 0; font-size: 20px; line-height: 28px; font-weight: 500 }
 .picked .answers { width: 100% }
+.picked { margin-top: 16px }
+.picked + .wide { margin-top: 12px }
 .preview .scene { border-radius: 16px; aspect-ratio: 5 / 2; -webkit-mask: none; mask: none }
 .ranked { margin-top: 12px }
 h1 + .chips { margin-top: 12px }
@@ -1643,13 +1645,25 @@ const addIt = async found => {
 
 const noLibrary = e => e.code === 'Ended' ? empty('You are signed out', '', el('button', { class: 'button', onclick: () => go('?show=you') }, 'Sign in')) : e.code === 'NotAllowed' ? empty('Sign in again to see your library', 'This page can now show and change it. Bluesky asks you once whether it may.', el('button', { class: 'button', onclick: async b => { b.target.disabled = true; try { await signIn(person(S.me).handle || S.me) } catch (x) { b.target.disabled = false; wrong(x) } } }, 'Continue with Bluesky'))
   : ['InvalidRequest', 'MethodNotImplemented', 'XRPCNotSupported'].includes(e.code) || e.status === 501 || e.status === 404 ? empty('Your server cannot keep a library yet', 'It stays on your phone until your Bluesky server can.') : empty('Your library did not load', 'Check your connection.', el('button', { class: 'button', onclick: () => render(true) }, 'Try again'))
+/** The rules of a list, read as the app reads them: what fits is on it, beside what was put there by hand. */
+const SYSTEMS = { PC: /^(pc|steam|windows|mac.*|linux)$/i, DECK: /steam deck/i, PLAYSTATION: /playstation|^ps ?[1-5]$|ps vita/i, XBOX: /xbox/i, SWITCH: /switch/i, PHONE: /\b(android|ios|iphone|ipad|mobile|phone|tablet)\b/i }
+const fits = (r, x) => {
+  const g = x.g, split = t => words(t, '|'), shelves = split(r.shelves), on = split(r.platforms), tags = split(r.tags), most = num(r.longest, 1, 9999), least = num(r.shortest, 1, 9999), score = num(r.lowest, 1, 100), h = lengthOf(g)
+  if (!shelves.length && !on.length && !tags.length && !most && !least && !score && !r.unplayed && !r.service) return false
+  const own = [...x.plays.map(p => p.platform), cut(g.ownedOn, 60)].filter(Boolean), systems = (own.length ? own : split(g.platforms)).map(p => Object.keys(SYSTEMS).find(k => SYSTEMS[k].test(p.trim()))), known = new Set([...x.genres, ...split(g.traits), ...split(g.moods)])
+  return (!shelves.length || shelves.includes(x.shelf)) && (!on.length || systems.some(s => on.includes(s))) && tags.every(t => known.has(t)) && (!most || h && h <= most) && (!least || h && h >= least) && (!score || x.score >= score) && (!r.unplayed || !x.minutes) && (!r.service || g.ownership === 'SUBSCRIPTION' && g.service === r.service)
+}
+/** Every list with its rules, by name. */
+const listsOf = games => { const all_ = new Map(), add = (n, r) => { const k = n.toLowerCase(); if (!all_.has(k)) all_.set(k, { name: n, rules: [] }); if (r) all_.get(k).rules.push(r) }; for (const r of all(L.extras && L.extras.smartLists)) if (cut(r.name, 60)) add(cut(r.name, 60), r); games.forEach(x => x.lists.forEach(n => add(n))); return [...all_.values()].sort((a, b) => a.name.localeCompare(b.name)) }
+const onList = (l, x) => x.lists.some(n => n.toLowerCase() === l.name.toLowerCase()) || l.rules.some(r => fits(r, x))
 const ORDERS = { recent: ['Last played', (a, b) => b.at - a.at], title: ['Title', (a, b) => a.title.localeCompare(b.title)], score: ['Score', (a, b) => (b.score || 0) - (a.score || 0) || a.title.localeCompare(b.title)], hours: ['Hours', (a, b) => b.minutes - a.minutes], year: ['Release', (a, b) => (b.g.year || 0) - (a.g.year || 0)] }
 const backlogOf = () => { const all = [...L.games.values()].filter(x => x.shelf === 'BACKLOG' && !x.v.parent), next = x => num(x.g.upNext, 0, 1e6) ?? 1e7; return all.sort((a, b) => next(a) - next(b) || b.at - a.at) }
-const pickForMe = () => {
+/** One game to play now. What the user put first goes first, and the rest come by taste and luck. */
+const oneToPlay = () => {
   const from = backlogOf(), loved = new Map(); for (const x of L.games.values()) if (x.score >= 75) x.genres.forEach(g => loved.set(g, (loved.get(g) || 0) + 1))
-  const like = x => x.genres.reduce((n, g) => n + (loved.get(g) || 0), 0) / (x.genres.length || 1), line_ = from.map(x => [Math.random() * (1 + like(x)) + (x.g.upNext != null ? 3 : 0), x]).sort((a, b) => b[0] - a[0]).map(p => p[1]); let i = 0; const into = el('div', 'picked')
-  const show = shut => { const x = line_[i % line_.length], why = x.g.upNext != null ? 'It is in your queue' : x.genres.find(g => loved.has(g)); into.replaceChildren(tile(x), el('h3', '', x.title), el('p', 'muted small', [why && x.g.upNext == null ? 'You like ' + why : why, lengthOf(x.g) && lengthOf(x.g) + ' h'].filter(Boolean).join(', ')), el('div', 'answers', el('button', { class: 'button quiet', disabled: line_.length < 2, onclick: () => { i++; show(shut) } }, 'Another'), el('button', { class: 'button', onclick: async () => { shut('play'); if (await doing(() => change(x.key, (v, g) => setShelf(v, g, 'PLAYING')))) go(toMine(x)) } }, 'Play this'))); return into }
-  return sheet('What to play next', show)
+  const like = x => x.genres.reduce((n, g) => n + (loved.get(g) || 0), 0) / (x.genres.length || 1), first = turns().find(x => x.shelf === 'BACKLOG'), line_ = from.map(x => [x === first ? 1e9 : Math.random() * (1 + like(x)), x]).sort((a, b) => b[0] - a[0]).map(p => p[1]); let i = 0; const into = el('div', 'picked')
+  const show = () => { const x = line_[i % line_.length], why = x === first ? 'First in Up next' : x.genres.find(g => loved.has(g)); into.replaceChildren(tile(x), el('h3', '', x.title), el('p', 'muted small', [why && x !== first ? 'You like ' + why : why, lengthOf(x.g) && lengthOf(x.g) + ' h'].filter(Boolean).join(', ')), el('div', 'answers', el('button', { class: 'button quiet', disabled: line_.length < 2, onclick: () => { i++; show() } }, 'Another'), el('button', { class: 'button', onclick: async () => { if (await doing(() => change(x.key, (v, g) => setShelf(v, g, 'PLAYING')))) go(toMine(x)) } }, 'Play this'))); return into }
+  return from.length ? show() : ''
 }
 const askOthers = async () => {
   const from = backlogOf().slice(0, 60), chosen = new Set(from.slice(0, Math.min(3, from.length)).map(x => x.key))
@@ -1665,13 +1679,13 @@ Object.assign(views, {
     try { await library(anew) } catch (e) { if (live()) column(noLibrary(e)); return }
     if (!live()) return
     const games = [...L.games.values()].filter(x => !x.v.parent), into = el('div'), field_ = el('input', { type: 'search', placeholder: 'Find in your library', 'aria-label': 'Find in your library', value: q.get('find') || '' }), count = id => games.filter(x => x.shelf === id).length
-    const order = el('select', { 'aria-label': 'Sort by' }, Object.entries(ORDERS).map(([id, [label]]) => el('option', { value: id }, label))), only = el('select', { 'aria-label': 'List or genre' }, el('option', { value: '' }, 'All lists and genres'), [...new Set(games.flatMap(x => x.lists))].sort().map(n => el('option', { value: 'l' + n }, n)), [...new Set(games.flatMap(x => x.genres))].sort().map(n => el('option', { value: 'g' + n }, n)))
+    const lists = listsOf(games), order = el('select', { 'aria-label': 'Sort by' }, Object.entries(ORDERS).map(([id, [label]]) => el('option', { value: id }, label))), only = el('select', { 'aria-label': 'List or genre' }, el('option', { value: '' }, 'All lists and genres'), lists.map(l => el('option', { value: 'l' + l.name }, l.name)), [...new Set(games.flatMap(x => x.genres))].sort().map(n => el('option', { value: 'g' + n }, n)))
     let shelf_ = shelf('shelf') || 'ALL'; order.value = Object.hasOwn(ORDERS, shelf('order') || '') ? shelf('order') : 'recent'; if (q.get('list')) only.value = 'l' + q.get('list')
     const paint = () => {
-      const w = field_.value.trim().toLowerCase(), pick = only.value, found = games.filter(x => (w || shelf_ === 'ALL' || x.shelf === shelf_) && (!pick || (pick[0] === 'l' ? x.lists : x.genres).includes(pick.slice(1))) && (!w || [x.title, x.platform, x.g.developer, x.g.review, ...x.lists, ...x.genres, ...x.sessions.map(s => s.note)].some(t => t && String(t).toLowerCase().includes(w)))).sort(ORDERS[order.value][1]), grid = el('div', 'many'), stage = !w && !pick && shelf_ === 'ALL' && games.filter(x => x.shelf === 'PLAYING').sort(ORDERS.recent[1])[0]
+      const w = field_.value.trim().toLowerCase(), pick = only.value, list = pick[0] === 'l' && lists.find(l => l.name === pick.slice(1)), found = games.filter(x => (w || shelf_ === 'ALL' || x.shelf === shelf_) && (!pick || (list ? onList(list, x) : x.genres.includes(pick.slice(1)))) && (!w || [x.title, x.platform, x.g.developer, x.g.review, ...x.lists, ...x.genres, ...x.sessions.map(s => s.note)].some(t => t && String(t).toLowerCase().includes(w)))).sort(ORDERS[order.value][1]), grid = el('div', 'many'), stage = !w && !pick && shelf_ === 'ALL' && games.filter(x => x.shelf === 'PLAYING').sort(ORDERS.recent[1])[0]
       const more = from => { grid.append(...found.slice(from, from + 60).map(x => el('a', { href: toMine(x) }, tile(x, x.score ? points(x.score) : shelf_ === 'ALL' ? SHELF[x.shelf] : '')))); if (found.length > from + 60) seen(grid.lastChild, () => more(from + 60)) }; more(0)
       const top = stage && el('div', 'stage', scene(wideOf(stage)), el('div', 'over', el('div', '', el('a', { class: 'title', href: toMine(stage) }, stage.title), el('p', 'muted', [stage.platform, stage.minutes && time(stage.minutes)].filter(Boolean).join(', '))), el('button', { class: 'button', onclick: () => logTime(stage) }, 'Log time')))
-      const next = shelf_ === 'BACKLOG' && !w && games.filter(x => x.shelf === 'BACKLOG').length ? el('div', 'pair-of', el('button', { class: 'button quiet', onclick: () => go('?show=next') }, 'Up next'), el('button', { class: 'button quiet', onclick: pickForMe }, 'Pick for me'), count('BACKLOG') > 1 ? el('button', { class: 'button quiet', onclick: askOthers }, 'Ask others') : '') : null
+      const next = shelf_ === 'BACKLOG' && !w && games.filter(x => x.shelf === 'BACKLOG').length ? el('button', { class: 'button quiet wide', onclick: () => go('?show=next') }, 'What to play next') : null
       into.replaceChildren(...[top, next, found.length ? grid : empty(games.length ? 'Nothing here' : 'Your library is empty', games.length ? '' : 'Add the games you play, or open Backlit on your phone and it brings its library here.', games.length ? '' : el('a', { class: 'button', href: '?show=add' }, 'Add a game'))].filter(Boolean)); const t = into.querySelector('.stage .title'); if (t) t.style.fontSize = Math.min(48, 760 / Math.sqrt(stage.title.length + 6) / 2) + 'px'
     }
     field_.oninput = paint; only.onchange = paint; order.onchange = () => { shelf('order', order.value); paint() }
@@ -1701,10 +1715,10 @@ Object.assign(views, {
 
   async next(q, live) {
     if (needs()) return
-    document.title = 'Up next on Backlit'; main.replaceChildren(el('div', 'column', faint(2)))
+    document.title = 'What to play next on Backlit'; main.replaceChildren(el('div', 'column', faint(2)))
     try { await library() } catch (e) { if (live()) main.replaceChildren(el('div', 'column', noLibrary(e))); return }
     if (!live()) return
-    let order = turns(), sending = 0; const into = el('div', 'column')
+    let order = turns(), sending = 0; const pick = oneToPlay(), into = el('div', 'column')
     const save = async () => { const mine = ++sending; if (!await doing(() => inOrder(() => mine === sending ? setTurns(order.map(x => x.key)) : true)) && live()) { order = turns(); paint() } }
     const move = (x, to, hold) => { const i = order.indexOf(x); if (to < 0 || to >= order.length || i === to) return; order.splice(to, 0, ...order.splice(i, 1)); paint(hold && x) }
     const length = x => { const n = leftOf(x); return n ? time(n) + ' to go' : 'Length unknown' }
@@ -1720,7 +1734,7 @@ Object.assign(views, {
         }
         return row_
       }
-      into.replaceChildren(el('h1', '', 'Up next'), open.length && guess ? el('p', 'muted', Math.round(sum / 60).toLocaleString() + ' hours to go in Backlog and Playing' + (days && days < 36525 ? '. At ' + time(Math.round(pace)) + ' a week, done around ' + new Date(Date.now() + days * 864e5).toLocaleDateString(undefined, { month: 'long', year: 'numeric' }) : '')) : '', order.length ? el('ol', 'turns', order.map(line)) : el('p', 'muted', rest.length ? 'Add games from your backlog, then drag them into order.' : 'Your backlog is empty.'),
+      into.replaceChildren(el('h1', '', 'What to play next'), pick, backlogOf().length > 1 ? el('button', { class: 'button quiet wide', onclick: askOthers }, 'Ask others') : '', el('h2', '', 'Up next'), open.length && guess ? el('p', 'muted', Math.round(sum / 60).toLocaleString() + ' hours to go in Backlog and Playing' + (days && days < 36525 ? '. At ' + time(Math.round(pace)) + ' a week, done around ' + new Date(Date.now() + days * 864e5).toLocaleDateString(undefined, { month: 'long', year: 'numeric' }) : '')) : '', order.length ? el('ol', 'turns', order.map(line)) : el('p', 'muted', rest.length ? 'Add games from your backlog, then drag them into order.' : 'Your backlog is empty.'),
         ...(rest.length ? [el('h2', '', 'In your backlog'), el('div', 'rows', rest.map(x => el('div', 'turn', el('a', { class: 'result', href: toMine(x) }, tile(x), el('span', '', el('span', 'item', x.title), el('span', 'muted small', [lengthOf(x.g) && lengthOf(x.g) + ' h', x.genres[0]].filter(Boolean).join(', ')))), round('Add', 'Add ' + x.title + ' to Up next', () => { order.push(x); paint(); save() }))))] : [])); if (hold) into.querySelectorAll('.grip')[order.indexOf(hold)].focus()
     }
     main.replaceChildren(into); paint()
