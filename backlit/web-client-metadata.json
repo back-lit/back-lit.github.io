@@ -5,6 +5,7 @@
   "logo_uri": "https://back-lit.github.io/backlit/icon.png",
   "application_type": "web",
   "redirect_uris": [
+    "https://back-lit.github.io/backlit/signed-in.html",
     "https://back-lit.github.io/backlit/"
   ],
   "scope": "atproto repo:io.github.back-lit.backlit.profile repo:io.github.back-lit.backlit.share repo:io.github.back-lit.backlit.follow repo:io.github.back-lit.backlit.like repo:io.github.back-lit.backlit.reply repo:app.bsky.feed.post?action=create&action=delete blob:image/* rpc:com.atproto.moderation.createReport?aud=* space:io.github.back-lit.backlit.library?collection=io.github.back-lit.backlit.game&collection=io.github.back-lit.backlit.extras&manage=create&manage=update&manage=delete",
