@@ -2,7 +2,7 @@
 <html lang="en">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-jjgvwCqTMgdPoLW8kCVgy91BfqIyUV3GV8XQ1A5tUkg='; style-src 'unsafe-inline'; font-src 'self'; img-src 'self' https: blob:; manifest-src 'self'; connect-src https:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-BDg+Gp25WPbnMgDiLU0BJn9utZTLlxmXGVNNwmsrkZc='; style-src 'unsafe-inline'; font-src 'self'; img-src 'self' https: blob:; manifest-src 'self'; connect-src https:; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="description" content="Rate the games you play, keep a private log of them, and see what friends play.">
 <meta name="theme-color" content="#090a0c" media="(prefers-color-scheme: dark)">
@@ -355,6 +355,20 @@ h1 + .chips { margin-top: 12px }
 .ranked a { text-decoration: none }
 .ranked .bar { margin-top: 4px }
 
+.turns { list-style: none; margin: 20px 0 0; padding: 0 }
+.turn { display: flex; align-items: center; gap: 4px; border-radius: 16px; transition: transform .18s var(--out) }
+.turn .result { flex: 1; min-width: 0; text-decoration: none }
+.turn .round { flex: none }
+.turn.held { position: relative; z-index: 1; background: var(--solid); transition: none }
+.place { flex: none; width: 28px; text-align: center; font-size: 20px; font-weight: 300 }
+.grip { cursor: grab; touch-action: none }
+.goal { display: block; width: 100%; text-align: left }
+.column > .goal + .goal { margin-top: 12px }
+.pane.goal .line { justify-content: space-between }
+.button.goal { text-align: center }
+.pane.goal .item { min-width: 0 }
+.pane.goal .line > span + span { flex: none }
+
 /* A person. */
 .big { gap: 16px !important }
 .big > div { min-width: 0 }
@@ -517,7 +531,7 @@ body.in footer { display: none }
 <div id="toast" role="status"></div>
 <noscript><p class="nothing">Shared games are read from Bluesky by a script, so this page needs JavaScript to show them.</p></noscript>
 <script>'use strict'
-const ROOT = 'io.github.back-lit.backlit', SCHEME = 'io.github.back-lit', SOURCE = 'https://github.com/back-lit/Backlit', PLACES = {"client": "https://back-lit.github.io/backlit/web-client-metadata.json", "back": "https://back-lit.github.io/backlit/", "scope": "atproto repo:io.github.back-lit.backlit.profile repo:io.github.back-lit.backlit.share repo:io.github.back-lit.backlit.follow repo:io.github.back-lit.backlit.like repo:io.github.back-lit.backlit.reply repo:app.bsky.feed.post?action=create&action=delete blob:image/* rpc:com.atproto.moderation.createReport?aud=* space:io.github.back-lit.backlit.library?collection=io.github.back-lit.backlit.game&collection=io.github.back-lit.backlit.extras&manage=create&manage=update&manage=delete", "home": "https://bsky.social", "book": "https://public.api.bsky.app", "plc": "https://plc.directory", "links": "https://constellation.microcosm.blue", "relays": ["https://relay1.us-east.bsky.network", "https://bsky.network"], "moderation": "did:plc:ar7c4by46qjdydhdevvrndac#atproto_labeler"}
+const ROOT = 'io.github.back-lit.backlit', SCHEME = 'io.github.back-lit', SOURCE = 'https://github.com/back-lit/Backlit', PLACES = {"client": "https://back-lit.github.io/backlit/web-client-metadata.json", "back": "https://back-lit.github.io/backlit/signed-in.html", "scope": "atproto repo:io.github.back-lit.backlit.profile repo:io.github.back-lit.backlit.share repo:io.github.back-lit.backlit.follow repo:io.github.back-lit.backlit.like repo:io.github.back-lit.backlit.reply repo:app.bsky.feed.post?action=create&action=delete blob:image/* rpc:com.atproto.moderation.createReport?aud=* space:io.github.back-lit.backlit.library?collection=io.github.back-lit.backlit.game&collection=io.github.back-lit.backlit.extras&manage=create&manage=update&manage=delete", "home": "https://bsky.social", "book": "https://public.api.bsky.app", "plc": "https://plc.directory", "links": "https://constellation.microcosm.blue", "relays": ["https://relay1.us-east.bsky.network", "https://bsky.network"], "moderation": "did:plc:ar7c4by46qjdydhdevvrndac#atproto_labeler"}
 // Every public share points at this, which is how the index of links knows them all.
 const MARK = 'backlit:app', POST = 'app.bsky.feed.post'
 const DID = /^did:(plc:[a-z2-7]{24}|web:[a-zA-Z0-9-]+(\.[a-zA-Z0-9-]+)+)$/, KEY = /^[A-Za-z0-9._:~-]{1,512}$/, CID = /^[a-z0-9]{30,100}$/
@@ -527,7 +541,7 @@ const FACES = {"controller":["324C7A",[[0,"M8 6.500h8a5 5 0 0 1 4.900 6l-.8 4a2.
 const FLAGS = ['!hide', '!takedown', '!warn', '!suspend', 'spam', 'impersonation', 'threat', 'intolerant', 'porn', 'sexual', 'nudity', 'graphic-media']
 const ICONS = {
   Home: 'M4 11l8-7 8 7v7.500a1.500 1.500 0 0 1-1.500 1.500h-13A1.500 1.500 0 0 1 4 18.500zM10 20v-6h4v6', Person: 'M8 8a4 4 0 1 0 8 0 4 4 0 1 0-8 0M4.500 20c.700-4 3.700-6 7.500-6s6.800 2 7.500 6',
-  Library: 'M5 5h3.500v14H5zM11 5h3.500v14H11zM17 6l3-.700 1.500 12.700-3 .600', Chart: 'M5 19v-7M12 19V5M19 19v-10', Add: 'M12 5v14M5 12h14', Check: 'M5 12.500l4.500 4.500L19 7.500',
+  Grip: 'M5 9.500h14M5 14.500h14', Library: 'M5 5h3.500v14H5zM11 5h3.500v14H11zM17 6l3-.700 1.500 12.700-3 .600', Chart: 'M5 19v-7M12 19V5M19 19v-10', Add: 'M12 5v14M5 12h14', Check: 'M5 12.500l4.500 4.500L19 7.500',
   Back: 'M14 6l-6 6 6 6M8 12h12', More: 'M12 5.500v.01M12 12v.01M12 18.500v.01', Search: 'M11 5a6 6 0 1 0 0 12 6 6 0 0 0 0-12zM15.500 15.500L20 20', Close: 'M6 6l12 12M18 6L6 18', Next: 'M10 6l6 6-6 6',
   Bell: 'M6 16h12l-1.500-2.500V10a4.500 4.500 0 0 0-9 0v3.500zM10.500 19h3', Share: 'M12 15V4M8 8l4-4 4 4M5 13v6h14v-6', PersonAdd: 'M6 8.500a3.500 3.500 0 1 0 7 0 3.500 3.500 0 1 0-7 0M3.500 19.500c.600-3.600 2.900-5.500 6-5.500s5.400 1.900 6 5.500M18.500 7.500v6M15.500 10.500h6',
   Heart: 'M12 19.500S4.500 15 4.500 9.500a4 4 0 0 1 7.500-1.900 4 4 0 0 1 7.500 1.900C19.500 15 12 19.500 12 19.500z', Talk: 'M6.500 5h11A2.500 2.500 0 0 1 20 7.500v6a2.500 2.500 0 0 1-2.500 2.500H11l-4 3.500V16h-.500A2.500 2.500 0 0 1 4 13.500v-6A2.500 2.500 0 0 1 6.500 5z',
@@ -1278,7 +1292,7 @@ const asked = () => {
   else if (q.has('person')) { if (DID.test(q.get('person'))) return [q.get('person') === S.me ? 'you' : 'person', q] }
   else if (q.has('with')) { if (DID.test(q.get('with')) && q.get('with') !== S.me) return ['with', q] }
   else if (q.has('game')) { if (cut(q.get('game'), 200)) return ['game', q] }
-  else if (['you', 'people', 'activity', 'library', 'add', 'statistics'].includes(q.get('show'))) return [q.get('show'), q]
+  else if (['you', 'people', 'activity', 'library', 'add', 'statistics', 'next'].includes(q.get('show'))) return [q.get('show'), q]
   return ['home', q]
 }
 const dock = () => { const [name] = asked(), tab = ['home', 'library', 'you'].indexOf(name); document.body.classList.toggle('in', !!S.me); for (const a of $('dock').children) { const on = a.dataset.tab === name; if (on) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current') } if (tab >= 0) $('dock').style.setProperty('--at', tab); $('dock').classList.toggle('none', tab < 0); document.body.dataset.at = name }
@@ -1411,11 +1425,12 @@ const freshKey = () => { last = Math.max(Date.now() * 1000, last + 1); let n = B
 /** What has its usual value is not written, as in the app. */
 const USUAL = { shelf: 'BACKLOG', state: 'IN_PROGRESS', startingMinutes: 0 }
 const slim = o => { for (const k of Object.keys(o)) if (o[k] === null || o[k] === undefined || o[k] === '' || o[k] === USUAL[k]) delete o[k]; return o }
+const madeRoom = () => call('com.atproto.space.createSpace', { spaceType: ROOT + '.library', skey: 'self', policy: { $type: 'com.atproto.personalspace.policy' } }).catch(x => { if (x.code !== 'SpaceAlreadyExists') throw x })
 const store = async (key, value) => {
   slim(value.game); for (const p of all(value.playthroughs)) { slim(p); all(p.sessions).forEach(slim) }
   for (const k of ['playthroughs', 'opinions']) if (value[k] && !value[k].length) delete value[k]
   const write = () => call('com.atproto.space.putRecord', { space: room(), repo: S.me, collection: ROOT + '.game', rkey: key, record: value })
-  const r = await write().catch(async e => { if (!LOST.includes(e.code)) throw e; await call('com.atproto.space.createSpace', { spaceType: ROOT + '.library', skey: 'self', policy: { $type: 'com.atproto.personalspace.policy' } }).catch(x => { if (x.code !== 'SpaceAlreadyExists') throw x }); return write() })
+  const r = await write().catch(async e => { if (!LOST.includes(e.code)) throw e; await madeRoom(); return write() })
   taken(key, r.cid, value); L.rev = null; L.at = Date.now(); await keepL(); return L.games.get(key)
 }
 /** Changes a game. It is read again just before, so what a phone wrote meanwhile stays. */
@@ -1424,7 +1439,7 @@ const change = (key, edit) => inTurn(async () => {
   const v = structuredClone(r.value); v.game = { ...v.game }; v.playthroughs = all(v.playthroughs); v.opinions = all(v.opinions); edit(v, v.game); return store(key, v)
 })
 /** Saves, says so when it did not work, and shows the page again. */
-const doing = async (work, said) => { try { const out = await work(); if (said) toast(said); return out || true } catch (e) { e.code === 'Deleted' ? toast('This game was deleted on another device') : e.code === 'NotAllowed' ? toast('Sign in again to use your library here') : wrong(e); return null } }
+const doing = async (work, said) => { try { const out = await work(); if (said) toast(said); return out || true } catch (e) { e.code === 'Deleted' ? toast('This game was deleted on another device') : e.code === 'Moved' ? toast('This changed on another device. Open it again') : e.code === 'NotAllowed' ? toast('Sign in again to use your library here') : wrong(e); return null } }
 
 const current = v => v.playthroughs.findLast(p => (p.state || 'IN_PROGRESS') === 'IN_PROGRESS'), again = (v, g) => (g.shelf || 'BACKLOG') === 'PLAYING' ? (g.mode === 'PAUSED' ? null : g.mode) : !current(v) && v.playthroughs.some(p => p.state === 'FINISHED') ? 'REPLAYING' : null
 const lastOn = v => (v.playthroughs[v.playthroughs.length - 1] || {}).platform
@@ -1448,6 +1463,16 @@ const setLog = (v, g, on, minutes, note, feel) => {
   let now = current(v); const mode = again(v, g); if (!now) v.playthroughs.push(now = { platform: lastOn(v) || g.ownedOn, startedOn: on, sessions: [] })
   now.sessions = all(now.sessions); now.sessions.push({ playedOn: on, minutes, note, feel }); g.mode = mode; g.shelf = 'PLAYING'; g.touchedAt = Date.now(); g.upNext = g.dropReason = null
 }
+/** How long a game usually takes, in hours: the owner's own word, then the known times, then the average. */
+const lengthOf = g => { const t = ['toExtras', 'toStory', 'toAll'].map(k => num(g[k], 1, 60000)).find(Boolean), own = num(g.typicalHours, 1, 9999); return g.lengthSet || !t ? own : Math.max(1, Math.round(t / 60)) }
+/** The minutes still to go in it, or null when nothing says so. */
+const leftOf = x => { if (x.shelf === 'PLAYING' && x.g.mode === 'ENDLESS') return null; const spent = x.now ? x.now.before + x.now.sessions.reduce((n, s) => n + s.minutes, 0) : 0, all = lengthOf(x.g), part = num(x.g.progress, 5, 99); return all && all * 60 > spent ? all * 60 - spent : spent && part ? Math.trunc(spent * (100 - part) / part) : null }
+/** Changes what belongs to no one game: goals and the settings the app keeps with them. */
+const changeExtras = edit => inTurn(async () => { const had = await row('extras', 'self'), v = { $type: ROOT + '.extras', ...(had ? structuredClone(had.value) : {}) }; edit(v); await call('com.atproto.space.putRecord', { space: room(), repo: S.me, collection: ROOT + '.extras', rkey: 'self', record: v }).catch(async e => { if (!LOST.includes(e.code)) throw e; await madeRoom(); await call('com.atproto.space.putRecord', { space: room(), repo: S.me, collection: ROOT + '.extras', rkey: 'self', record: v }) }); L.extras = v; L.rev = null; await keepL(); return true })
+/** Puts one of a list in the place of another, or takes it out. The list is read again first, so the old one is looked for by what it says. */
+const swap = (v, name, old, next) => { const list = all(v[name]), same = o => JSON.stringify(Object.entries(o).sort()), i = old ? list.findIndex(o => same(o) === same(old)) : -1; if (old && i < 0) throw new Fail(0, 'Moved'); if (next) { if (i < 0) list.push(next); else list[i] = next } else list.splice(i, 1); if (list.length) v[name] = list; else delete v[name] }
+/** What the owner hid in the app stays hidden here. */
+const wanted = name => { const h = (L.extras && L.extras.look || {}).hidden; return !(Array.isArray(h) && h.includes(name)) }
 const setLists = text => { const seen = new Set(); return text.replace(/\|/g, ' ').split(',').map(t => t.trim()).filter(t => t && !seen.has(t.toLowerCase()) && seen.add(t.toLowerCase())).sort((a, b) => a.toLowerCase() < b.toLowerCase() ? -1 : 1).join('|') }
 const addGame = (found, shelf, platform) => inTurn(async () => {
   await library(true); const same = mineOf(found.title); if (same && (!found.year || !same.g.year || Math.abs(found.year - same.g.year) <= 1)) return same
@@ -1510,6 +1535,30 @@ const done = (shut, text, bad) => el('div', 'answers', bad || el('button', { cla
 const asking = (title, inside, save, text = 'Save', extra) => sheet(title, shut => el('form', { class: 'form', onsubmit: e => { e.preventDefault(); if (save() !== false) shut('yes') } }, ...inside, done(shut, text, extra && extra(shut)))).then(r => r === 'yes' || r)
 const platformField = value => { const list = el('datalist', { id: 'platforms' }, [...new Set([...[...L.games.values()].map(x => x.platform).filter(Boolean), ...PLATFORMS])].map(p => el('option', { value: p }))), f = field(value, { list: 'platforms', maxlength: 60 }); return [f, el('span', '', labelled('Played on', f), list)] }
 
+const pickFrom = (options, chosen) => { const e = el('select', '', options.map(([id, text]) => el('option', { value: id }, text))); e.value = chosen; return e }
+const COPIES = { DIGITAL: 'Digital', DISC: 'Disc or cartridge', SUBSCRIPTION: 'Subscription', BORROWED: 'Borrowed' }, PLANS = { GAME_PASS: 'Game Pass', PS_PLUS: 'PS Plus', SWITCH_ONLINE: 'Switch Online', EA_PLAY: 'EA Play', UBISOFT: 'Ubisoft+', OTHER: 'Another' }
+const STAGES = { IN_PROGRESS: 'In progress', FINISHED: 'Finished', DROPPED: 'Dropped' }
+/** One time through a game: what it was played on, how it ended, and when. */
+const playthrough = async (x, n) => {
+  const p = x.plays[n], [on, onField] = platformField(p.platform), from = el('input', { type: 'date', value: p.started === null ? '' : isoDay(p.started), max: isoDay(today()) }), to = el('input', { type: 'date', value: p.ended === null ? '' : isoDay(p.ended), max: isoDay(today()) }), h = el('input', { type: 'number', min: 0, max: 99999, inputmode: 'numeric', value: Math.floor(p.before / 60) }), m = el('input', { type: 'number', min: 0, max: 59, inputmode: 'numeric', value: p.before % 60 }), until = labelled('Ended', to), bad = el('p', { class: 'problem', role: 'alert' })
+  let state = p.state; const stage = id => { if (id !== 'IN_PROGRESS' && state === 'IN_PROGRESS' && !to.value) to.value = isoDay(today()); state = id; until.hidden = id === 'IN_PROGRESS' }; stage(state)
+  const r = await asking(x.plays.length > 1 ? nth(n) : 'Playthrough', [pickOne(Object.entries(STAGES), state, stage, 'How it stands'), onField, el('div', 'side-by-side', labelled('Started', from), until), el('div', 'side-by-side', labelled('Hours before', h), labelled('Minutes', m)), bad], () => { const wrong_ = !until.hidden && from.value && to.value && to.value < from.value; bad.textContent = wrong_ ? 'The end date is before the start date' : ''; return !wrong_ }, 'Save', shut => el('button', { class: 'button quiet', type: 'button', onclick: () => shut('delete') }, 'Delete'))
+  if (!r || r === 'delete' && !await sure('Delete this playthrough?', p.sessions.length ? 'Its ' + many(p.sessions.length, 'entry', 'entries') + ' in the log and their hours go too. This cannot be undone.' : 'This cannot be undone.', 'Delete')) return
+  if (await doing(() => change(x.key, (v, g) => {
+    const o = v.playthroughs[n], was = p.raw; if (!o || ['state', 'platform', 'startedOn', 'endedOn'].some(k => (o[k] ?? '') !== (was[k] ?? ''))) throw new Fail(0, 'Moved')
+    if (r === 'delete') return v.playthroughs.splice(n, 1)
+    Object.assign(o, { platform: on.value.trim(), state, startedOn: dayIn(from.value), endedOn: state === 'IN_PROGRESS' ? null : dayIn(to.value), startingMinutes: Math.max(0, (+h.value || 0) * 60 + (+m.value || 0)) })
+    if (state !== p.state) { g.shelf = current(v) ? 'PLAYING' : state; if (g.shelf !== 'PLAYING') g.mode = null }
+  }), r === 'delete' ? 'Deleted' : 'Saved')) render()
+}
+const nth = n => (['First', 'Second', 'Third', 'Fourth', 'Fifth'][n] || 'Later') + ' playthrough'
+/** In the order given, all others out of it. Only games that stand somewhere else than before are written. */
+const setTurns = async keys => { for (const x of [...L.games.values()]) { const i = keys.indexOf(x.key), turn_ = i < 0 ? null : i; if ((x.g.upNext ?? null) !== turn_) await change(x.key, (v, g) => { g.upNext = turn_ }) } return true }
+/** One save of the order after another. */
+let ordering = Promise.resolve()
+const inOrder = work => { const next = ordering.catch(none).then(work); ordering = next; return next }
+const turns = () => [...L.games.values()].filter(x => (x.shelf === 'BACKLOG' || x.shelf === 'WISHLIST') && num(x.g.upNext, 0, 1e6) !== null).sort((a, b) => a.g.upNext - b.g.upNext)
+
 const logTime = async (x, had) => {
   const usual = had ? had.minutes : (x.sessions[0] || {}).minutes || 60, on = el('input', { type: 'date', value: isoDay(had ? had.on : today()), max: isoDay(today()), required: true }), h = el('input', { type: 'number', min: 0, max: 24, inputmode: 'numeric', value: Math.floor(usual / 60) }), m = el('input', { type: 'number', min: 0, max: 59, inputmode: 'numeric', value: usual % 60 }), note = el('textarea', { rows: 3, maxlength: 5000 }); note.value = had ? had.note : ''
   let feel = had ? had.feel : ''; const fixed = had && had.source, minutes = () => Math.min(1440, (+h.value || 0) * 60 + (+m.value || 0))
@@ -1522,13 +1571,14 @@ const logTime = async (x, had) => {
   }), had ? '' : 'Logged ' + time(minutes()))) render()
 }
 const details = async x => {
-  const g = x.g, title = field(x.title, { required: true }), year = el('input', { type: 'number', min: 1950, max: 2100, value: g.year || '' }), [on, onField] = platformField(x.platform), lists = field(x.lists.join(', '), { placeholder: 'Cozy, Co-op', maxlength: 500 }), genres = field(x.genres.join(', '), { maxlength: 300 }), length = el('input', { type: 'number', min: 1, max: 9999, value: g.typicalHours || '' }), far = el('input', { type: 'number', min: 0, max: 100, value: g.progress ?? '' })
-  if (await asking('Edit details', [labelled('Title', title), el('div', 'side-by-side', labelled('Year', year), labelled('Usual hours', length), labelled('Progress, %', far)), onField, labelled('Genres', genres), labelled('Lists', lists)], () => !!title.value.trim()) !== true) return
+  const g = x.g, title = field(x.title, { required: true }), year = el('input', { type: 'number', min: 1950, max: 2100, value: g.year || '' }), [on, onField] = platformField(x.platform), lists = field(x.lists.join(', '), { placeholder: 'Cozy, Co-op', maxlength: 500 }), genres = field(x.genres.join(', '), { maxlength: 300 }), length = el('input', { type: 'number', min: 1, max: 9999, value: lengthOf(g) || '' }), far = el('input', { type: 'number', min: 0, max: 100, value: g.progress ?? '' }), copy = pickFrom([['', 'Not set'], ...Object.entries(COPIES)], g.ownership || ''), plan = pickFrom([['', 'Not set'], ...Object.entries(PLANS)], g.service || ''), planned = labelled('Subscription', plan)
+  copy.onchange = () => { planned.hidden = copy.value !== 'SUBSCRIPTION' }; copy.onchange()
+  if (await asking('Edit details', [labelled('Title', title), el('div', 'side-by-side', labelled('Year', year), labelled('Usual hours', length), labelled('Progress, %', far)), onField, labelled('Owned as', copy), planned, labelled('Genres', genres), labelled('Lists', lists)], () => !!title.value.trim()) !== true) return
   if (await doing(() => change(x.key, (v, g) => {
     // Only what was changed here is written, so an edit on the phone in the meantime stays.
     if (title.value.trim() !== x.title) { g.title = title.value.trim(); g.releaseSet = undefined }
     const whole = (f, low, high) => f.value === '' ? null : num(+f.value, low, high); const y = whole(year, 1950, 2100), t = whole(length, 1, 9999), p = whole(far, 0, 100)
-    if (y !== (x.g.year ?? null)) g.year = y; if (t !== (x.g.typicalHours ?? null)) g.typicalHours = t; if (p !== (x.g.progress ?? null)) g.progress = p
+    if (y !== (x.g.year ?? null)) g.year = y; if (t !== lengthOf(x.g)) { g.typicalHours = t; g.lengthSet = t !== null || undefined }; if (copy.value !== (x.g.ownership || '')) g.ownership = copy.value; if (!planned.hidden && plan.value !== (x.g.service || '')) g.service = plan.value; if (p !== (x.g.progress ?? null)) g.progress = p
     if (genres.value.trim() !== x.genres.join(', ')) g.genres = words(genres.value, ',').join(', '); if (lists.value.trim() !== x.lists.join(', ')) g.lists = setLists(lists.value)
     if (on.value.trim() !== x.platform) { const p = current(v) || v.playthroughs[v.playthroughs.length - 1]; if (p) p.platform = on.value.trim(); else g.ownedOn = on.value.trim() }
   }))) { const now = L.games.get(x.key); if (now && now.title !== x.title) go(toMine(now)); else render() }
@@ -1578,12 +1628,13 @@ const ownPart = x => {
     text ? el('div', 'pane', el('div', 'line', el('span', 'item', 'Your review'), round('Edit', 'Edit your review', () => review(x))), el('p', 'words', text)) : '',
     el('div', 'pair-of', text ? '' : el('button', { class: 'button quiet', onclick: () => review(x) }, 'Write a review'), el('button', { class: 'button quiet', onclick: () => logTime(x) }, 'Log time'), el('button', { class: 'button quiet', onclick: () => share(x) }, 'Share')),
     x.minutes || log.length ? el('div', 'pane', el('div', 'line', el('span', 'item', time(x.minutes) + ' played'), el('span', 'muted', [x.platform, num(x.g.progress, 1, 100) && x.g.progress + '%'].filter(Boolean).join(', '))), entries) : '',
+    x.plays.length ? el('div', 'pane', el('span', 'item', x.plays.length > 1 ? 'Playthroughs' : 'Playthrough'), el('div', 'entries', x.plays.map((p, i) => { const sum = p.before + p.sessions.reduce((n, s) => n + s.minutes, 0), days = p.ended !== null ? dayText(p.ended) : p.started !== null ? 'since ' + dayText(p.started) : ''; return el('button', { class: 'entry', onclick: () => playthrough(x, i) }, el('span', '', el('span', 'item', x.plays.length > 1 ? nth(i) : STAGES[p.state] || STAGES.IN_PROGRESS), el('span', 'muted small quote', [x.plays.length > 1 && STAGES[p.state], days && big(days), p.platform].filter(Boolean).join(', '))), el('span', 'muted', sum ? time(sum) : 'Edit')) }))) : '',
     steps.length ? el('div', 'pane', ticked, steps.map(s => el('label', 'tick', el('input', { type: 'checkbox', checked: !!s.done, onchange: e => { const on = e.target.checked; s.done = on; count(); doing(() => change(x.key, v => { const o = all(v.steps).find(o => o.text === s.text && o.kind === s.kind); if (o) { if (on) { o.done = true; o.doneOn = today() } else { delete o.done; delete o.doneOn } } })) } }), cut(s.text, 300)))) : '',
     hours.length ? el('div', 'pane', el('span', 'item', 'How long to beat'), el('div', 'numbers', hours.map(([l, n]) => el('p', '', el('b', '', String(Math.round(n / 60)) + ' h'), el('span', 'muted small', l))))) : '',
     about ? el('details', 'pane', el('summary', 'item', 'About'), el('p', '', about)) : '', shots.length ? el('div', 'shots', shots.map(s => el('img', { alt: 'Screenshot of ' + x.title, src: s, loading: 'lazy', onerror() { this.remove() } }))) : '')
   return part
 }
-const ownMenu = x => choose(x.title, [['Edit details', () => details(x)], ['Share', () => share(x)], ['Delete from your library', () => remove(x)]])
+const ownMenu = x => choose(x.title, [['Edit details', () => details(x)], ...(x.shelf === 'BACKLOG' || x.shelf === 'WISHLIST' ? [turns().some(o => o.key === x.key) ? ['Take out of Up next', () => doing(() => setTurns(turns().map(o => o.key).filter(k => k !== x.key)), 'Taken out of Up next')] : ['Add to Up next', () => doing(() => setTurns([...turns().map(o => o.key), x.key]), 'Added to Up next')]] : []), ['Share', () => share(x)], ['Delete from your library', () => remove(x)]])
 /** Puts a game in the library, after one question. */
 const addIt = async found => {
   const n = await sheet('Add ' + found.title, shut => el('div', 'choices', Object.entries(SHELF).map(([id, label]) => el('button', { onclick: () => shut(id) }, label)))); if (!n) return
@@ -1597,7 +1648,7 @@ const backlogOf = () => { const all = [...L.games.values()].filter(x => x.shelf 
 const pickForMe = () => {
   const from = backlogOf(), loved = new Map(); for (const x of L.games.values()) if (x.score >= 75) x.genres.forEach(g => loved.set(g, (loved.get(g) || 0) + 1))
   const like = x => x.genres.reduce((n, g) => n + (loved.get(g) || 0), 0) / (x.genres.length || 1), line_ = from.map(x => [Math.random() * (1 + like(x)) + (x.g.upNext != null ? 3 : 0), x]).sort((a, b) => b[0] - a[0]).map(p => p[1]); let i = 0; const into = el('div', 'picked')
-  const show = shut => { const x = line_[i % line_.length], why = x.g.upNext != null ? 'It is in your queue' : x.genres.find(g => loved.has(g)); into.replaceChildren(tile(x), el('h3', '', x.title), el('p', 'muted small', [why && x.g.upNext == null ? 'You like ' + why : why, num(x.g.typicalHours, 1, 9999) && x.g.typicalHours + ' h'].filter(Boolean).join(', ')), el('div', 'answers', el('button', { class: 'button quiet', disabled: line_.length < 2, onclick: () => { i++; show(shut) } }, 'Another'), el('button', { class: 'button', onclick: async () => { shut('play'); if (await doing(() => change(x.key, (v, g) => setShelf(v, g, 'PLAYING')))) go(toMine(x)) } }, 'Play this'))); return into }
+  const show = shut => { const x = line_[i % line_.length], why = x.g.upNext != null ? 'It is in your queue' : x.genres.find(g => loved.has(g)); into.replaceChildren(tile(x), el('h3', '', x.title), el('p', 'muted small', [why && x.g.upNext == null ? 'You like ' + why : why, lengthOf(x.g) && lengthOf(x.g) + ' h'].filter(Boolean).join(', ')), el('div', 'answers', el('button', { class: 'button quiet', disabled: line_.length < 2, onclick: () => { i++; show(shut) } }, 'Another'), el('button', { class: 'button', onclick: async () => { shut('play'); if (await doing(() => change(x.key, (v, g) => setShelf(v, g, 'PLAYING')))) go(toMine(x)) } }, 'Play this'))); return into }
   return sheet('What to play next', show)
 }
 const askOthers = async () => {
@@ -1620,7 +1671,7 @@ Object.assign(views, {
       const w = field_.value.trim().toLowerCase(), pick = only.value, found = games.filter(x => (w || shelf_ === 'ALL' || x.shelf === shelf_) && (!pick || (pick[0] === 'l' ? x.lists : x.genres).includes(pick.slice(1))) && (!w || [x.title, x.platform, x.g.developer, x.g.review, ...x.lists, ...x.genres, ...x.sessions.map(s => s.note)].some(t => t && String(t).toLowerCase().includes(w)))).sort(ORDERS[order.value][1]), grid = el('div', 'many'), stage = !w && !pick && shelf_ === 'ALL' && games.filter(x => x.shelf === 'PLAYING').sort(ORDERS.recent[1])[0]
       const more = from => { grid.append(...found.slice(from, from + 60).map(x => el('a', { href: toMine(x) }, tile(x, x.score ? points(x.score) : shelf_ === 'ALL' ? SHELF[x.shelf] : '')))); if (found.length > from + 60) seen(grid.lastChild, () => more(from + 60)) }; more(0)
       const top = stage && el('div', 'stage', scene(wideOf(stage)), el('div', 'over', el('div', '', el('a', { class: 'title', href: toMine(stage) }, stage.title), el('p', 'muted', [stage.platform, stage.minutes && time(stage.minutes)].filter(Boolean).join(', '))), el('button', { class: 'button', onclick: () => logTime(stage) }, 'Log time')))
-      const next = shelf_ === 'BACKLOG' && !w && games.filter(x => x.shelf === 'BACKLOG').length ? el('div', 'pair-of', el('button', { class: 'button quiet', onclick: pickForMe }, 'Pick one for me'), count('BACKLOG') > 1 ? el('button', { class: 'button quiet', onclick: askOthers }, 'Ask others') : '') : null
+      const next = shelf_ === 'BACKLOG' && !w && games.filter(x => x.shelf === 'BACKLOG').length ? el('div', 'pair-of', el('button', { class: 'button quiet', onclick: () => go('?show=next') }, 'Up next'), el('button', { class: 'button quiet', onclick: pickForMe }, 'Pick for me'), count('BACKLOG') > 1 ? el('button', { class: 'button quiet', onclick: askOthers }, 'Ask others') : '') : null
       into.replaceChildren(...[top, next, found.length ? grid : empty(games.length ? 'Nothing here' : 'Your library is empty', games.length ? '' : 'Add the games you play, or open Backlit on your phone and it brings its library here.', games.length ? '' : el('a', { class: 'button', href: '?show=add' }, 'Add a game'))].filter(Boolean)); const t = into.querySelector('.stage .title'); if (t) t.style.fontSize = Math.min(48, 760 / Math.sqrt(stage.title.length + 6) / 2) + 'px'
     }
     field_.oninput = paint; only.onchange = paint; order.onchange = () => { shelf('order', order.value); paint() }
@@ -1648,34 +1699,82 @@ Object.assign(views, {
     f.oninput = search; f.focus(); return search()
   },
 
+  async next(q, live) {
+    if (needs()) return
+    document.title = 'Up next on Backlit'; main.replaceChildren(el('div', 'column', faint(2)))
+    try { await library() } catch (e) { if (live()) main.replaceChildren(el('div', 'column', noLibrary(e))); return }
+    if (!live()) return
+    let order = turns(), sending = 0; const into = el('div', 'column')
+    const save = async () => { const mine = ++sending; if (!await doing(() => inOrder(() => mine === sending ? setTurns(order.map(x => x.key)) : true)) && live()) { order = turns(); paint() } }
+    const move = (x, to, hold) => { const i = order.indexOf(x); if (to < 0 || to >= order.length || i === to) return; order.splice(to, 0, ...order.splice(i, 1)); paint(hold && x) }
+    const length = x => { const n = leftOf(x); return n ? time(n) + ' to go' : 'Length unknown' }
+    const paint = hold => {
+      const open = [...L.games.values()].filter(x => !x.v.parent && (x.shelf === 'BACKLOG' || x.shelf === 'PLAYING' && x.g.mode !== 'ENDLESS')), known = open.map(leftOf).filter(Boolean), guess = known.length ? known.reduce((a, b) => a + b, 0) / known.length : 0, sum = known.reduce((a, b) => a + b, 0) + (open.length - known.length) * guess, rest = [...L.games.values()].filter(x => x.shelf === 'BACKLOG' && !order.some(o => o.key === x.key)).sort((a, b) => b.at - a.at)
+      const log = [...L.games.values()].flatMap(x => x.sessions), since = today() - 83, first = log.reduce((n, s) => Math.min(n, s.on), today()), pace = log.filter(s => s.on >= since && s.on <= today()).reduce((n, s) => n + s.minutes, 0) / Math.min(12, Math.max(1, (today() - Math.max(first, since) + 1) / 7)), days = pace >= 1 ? sum * 7 / pace : 0
+      const line = (x, i) => {
+        const grip = el('button', { class: 'round grip', 'aria-label': 'Move ' + x.title, title: 'Drag to move', onclick: () => { if (grip.moved) { grip.moved = false; return } choose(x.title, [...(i ? [['Move to the top', () => { move(x, 0, true); save() }], ['Move up', () => { move(x, i - 1, true); save() }]] : []), ...(i < order.length - 1 ? [['Move down', () => { move(x, i + 1, true); save() }]] : []), ['Take out', () => { order = order.filter(o => o !== x); paint(); save() }]]) }, onkeydown: e => { const by = { ArrowUp: -1, ArrowDown: 1 }[e.key]; if (by) { e.preventDefault(); move(x, i + by, true); save() } } }, icon('Grip')), row_ = el('li', 'turn', el('span', 'place muted', String(i + 1)), el('a', { class: 'result', href: toMine(x) }, tile(x), el('span', '', el('span', 'item', x.title), el('span', 'muted small', length(x)))), grip)
+        grip.onpointerdown = e => {
+          if (e.button) return; e.preventDefault(); grip.focus(); grip.setPointerCapture(e.pointerId); const from = e.clientY, high = row_.offsetHeight, rows = [...row_.parentNode.children]; let to = i; grip.moved = false
+          grip.onpointermove = e => { const by = e.clientY - from; if (Math.abs(by) > 6) grip.moved = true; if (!grip.moved) return; row_.classList.add('held'); to = Math.max(0, Math.min(order.length - 1, i + Math.round(by / high))); rows.forEach((r, n) => { r.style.transform = n === i ? 'translateY(' + by + 'px)' : n > i && n <= to ? 'translateY(-' + high + 'px)' : n < i && n >= to ? 'translateY(' + high + 'px)' : '' }) }
+          grip.onpointerup = grip.onpointercancel = e => { grip.onpointermove = grip.onpointerup = grip.onpointercancel = null; row_.classList.remove('held'); rows.forEach(r => { r.style.transform = '' }); if (grip.moved && e.type === 'pointerup' && to !== i) { move(x, to, true); save() } }
+        }
+        return row_
+      }
+      into.replaceChildren(el('h1', '', 'Up next'), open.length && guess ? el('p', 'muted', Math.round(sum / 60).toLocaleString() + ' hours to go in Backlog and Playing' + (days && days < 36525 ? '. At ' + time(Math.round(pace)) + ' a week, done around ' + new Date(Date.now() + days * 864e5).toLocaleDateString(undefined, { month: 'long', year: 'numeric' }) : '')) : '', order.length ? el('ol', 'turns', order.map(line)) : el('p', 'muted', rest.length ? 'Add games from your backlog, then drag them into order.' : 'Your backlog is empty.'),
+        ...(rest.length ? [el('h2', '', 'In your backlog'), el('div', 'rows', rest.map(x => el('div', 'turn', el('a', { class: 'result', href: toMine(x) }, tile(x), el('span', '', el('span', 'item', x.title), el('span', 'muted small', [lengthOf(x.g) && lengthOf(x.g) + ' h', x.genres[0]].filter(Boolean).join(', ')))), round('Add', 'Add ' + x.title + ' to Up next', () => { order.push(x); paint(); save() }))))] : [])); if (hold) into.querySelectorAll('.grip')[order.indexOf(hold)].focus()
+    }
+    main.replaceChildren(into); paint()
+  },
+
   async statistics(q, live) {
     if (needs()) return
     document.title = 'Your statistics on Backlit'; main.replaceChildren(el('div', 'column', faint(2)))
     try { await library() } catch (e) { if (live()) main.replaceChildren(el('div', 'column', noLibrary(e))); return }
     if (!live()) return
-    const games = [...L.games.values()].filter(x => !x.v.parent), yearOf = n => new Date(n * 864e5).getUTCFullYear(), years = [...new Set(games.flatMap(x => [...x.sessions.map(s => yearOf(s.on)), ...x.plays.filter(p => p.state === 'FINISHED' && p.ended !== null).map(p => yearOf(p.ended))]))].sort((a, b) => b - a), into = el('div', 'column')
+    const games = [...L.games.values()].filter(x => !x.v.parent), years = [...new Set(games.flatMap(x => [...x.sessions.map(s => yearOf(s.on)), ...x.plays.filter(p => p.state === 'FINISHED' && p.ended !== null).map(p => yearOf(p.ended))]))].sort((a, b) => b - a), into = el('div', 'column')
     const paint = year => {
       const inYear = n => year === null || yearOf(n) === year, log = games.flatMap(x => x.sessions.filter(s => inYear(s.on)).map(s => ({ x, ...s }))), ends = games.flatMap(x => x.plays.filter(p => p.state === 'FINISHED' && (year === null || p.ended !== null && inYear(p.ended))).map(() => x)), scored = games.filter(x => x.score && (year === null || num(x.g.ratedOn, -1e5, 1e6) !== null && inYear(x.g.ratedOn)))
       const minutes = year === null ? games.reduce((n, x) => n + x.minutes, 0) : log.reduce((n, s) => n + s.minutes, 0), sums = (list, by) => { const m = new Map(); for (const s of list) { const k = by(s); if (k) m.set(k, (m.get(k) || 0) + s.minutes) } return [...m].filter(p => p[1]).sort((a, b) => b[1] - a[1]) }
       const months = Array(12).fill(0); for (const s of log) months[new Date(s.on * 864e5).getUTCMonth()] += s.minutes
       const most = (year === null ? games.map(x => [x, x.minutes]).filter(p => p[1]).sort((a, b) => b[1] - a[1]) : sums(log, s => s.x)).slice(0, 5), on = (year === null ? sums(games.flatMap(x => x.plays.map(p => ({ p: p.platform, minutes: p.before + p.sessions.reduce((n, s) => n + s.minutes, 0) }))), s => s.p) : sums(log.map(s => ({ ...s, p: s.x.plays[s.play].platform })), s => s.p)).slice(0, 6)
       const bars = (title, list) => list.length ? el('div', 'pane', el('span', 'item', title), list.map(([name, n]) => { const b = el('span', { class: 'bar', 'aria-hidden': 'true' }); b.style.setProperty('--full', n / list[0][1] * 100 + '%'); return el('div', 'ranked', el('span', 'line', name.title ? el('a', { href: toMine(name) }, name.title) : el('span', '', name), el('span', 'muted', time(n))), b) })) : ''
-      const goal = num(L.extras && L.extras.look && +L.extras.look.goal, 1, 1e4), doneNow = new Set(games.filter(x => x.plays.some(p => p.state === 'FINISHED' && p.ended !== null && yearOf(p.ended) === new Date().getFullYear()))).size, goalBar = el('span', { class: 'bar', 'aria-hidden': 'true' }); if (goal) goalBar.style.setProperty('--full', Math.min(100, doneNow / goal * 100) + '%')
       into.replaceChildren(el('h1', '', 'Statistics'), pickOne([['', 'All time'], ...years.map(y => [String(y), String(y)])], year === null ? '' : String(year), id => paint(id ? +id : null), 'Year'),
         el('div', 'pane', el('div', 'numbers', [[Math.round(minutes / 60).toLocaleString(), 'hours'], [ends.length, 'finished'], [scored.length ? points(Math.round(scored.reduce((n, x) => n + x.score, 0) / scored.length)) : 'None', 'average score']].map(([n, l]) => el('p', '', el('b', '', String(n)), el('span', 'muted small', l)))), scored.length ? spreadOf(scored.map(x => [x.score, 1])) : ''),
-        goal && (year === null || year === new Date().getFullYear()) ? el('div', 'pane goal', el('p', '', el('b', '', doneNow + ' of ' + goal), ' games finished in ' + new Date().getFullYear()), goalBar, el('button', { class: 'button quiet', onclick: setGoal }, 'Change goal')) : year === null || year === new Date().getFullYear() ? el('button', { class: 'button quiet', onclick: setGoal }, 'Set a goal for ' + new Date().getFullYear()) : '',
+        ...goalsOf(games, year),
         months.some(Boolean) ? el('div', 'pane', el('span', 'item', 'Hours by month'), barsOf(months, months.map((_, i) => new Date(2026, i, 1).toLocaleDateString(undefined, { month: 'narrow' })), months.map((n, i) => new Date(2026, i, 1).toLocaleDateString(undefined, { month: 'long' }) + ': ' + time(n)).join(', '))) : '', bars('Most played', most), bars('Platforms', on),
         ...(log.length ? [el('h2', '', 'Diary'), el('div', 'pane entries', log.sort((a, b) => b.on - a.on).slice(0, 40).map(s => el('a', { class: 'entry', href: toMine(s.x) }, el('span', '', el('span', 'item', s.x.title), el('span', 'muted small quote', [dayText(s.on), s.note].filter(Boolean).join('. '))), el('span', 'muted', s.minutes ? time(s.minutes) : ''))))] : []))
     }
     main.replaceChildren(into); paint(years.includes(new Date().getFullYear()) ? new Date().getFullYear() : null)
   },
 })
-/** The goal for the year, which the app keeps with its settings. */
-const setGoal = async () => {
-  const n = el('input', { type: 'number', min: 0, max: 9999, inputmode: 'numeric', value: num(+(L.extras && L.extras.look || {}).goal, 1, 9999) || 12 })
-  if (await asking('Goal for ' + new Date().getFullYear(), [labelled('Games to finish', n)], () => true) !== true) return
-  if (await doing(() => inTurn(async () => { const had = await row('extras', 'self'), v = { $type: ROOT + '.extras', ...(had ? had.value : {}) }; v.look = { ...v.look, goal: num(+n.value, 0, 9999) || 0 }; await call('com.atproto.space.putRecord', { space: room(), repo: S.me, collection: ROOT + '.extras', rkey: 'self', record: v }); L.extras = v; L.rev = null; await keepL(); return true }))) render()
+// Goals, by the rules of Challenges.kt
+
+const GOALS = { SHORT: ['Finish short games', 'Hours at most', 10], LONG: ['Finish long games', 'Hours at least', 40], OLD: ['Finish older games', 'Released before', 2010], GENRES: ['Finish different genres'], PLATFORMS: ['Finish on different platforms'], HOURS: ['Play for hours'], DAYS: ['Play on days'] }
+const goalText = c => { const n = many(c.target, 'game', 'games'); return { SHORT: 'Finish ' + n + ' under ' + c.bound + ' hours', LONG: 'Finish ' + n + ' over ' + c.bound + ' hours', OLD: 'Finish ' + n + ' from before ' + c.bound, GENRES: 'Finish games in ' + c.target + ' genres', PLATFORMS: 'Finish games on ' + c.target + ' platforms', HOURS: 'Play for ' + c.target + ' hours', DAYS: 'Play on ' + c.target + ' days' }[c.kind] }
+const yearOf = n => new Date(n * 864e5).getUTCFullYear()
+/** How far along one is. Each game counts once, however often it was finished, and by the owner's own hours when there are any. */
+const goalAt = (c, games) => {
+  const ends = games.flatMap(x => { const p = x.plays.filter(p => p.state === 'FINISHED' && p.ended !== null && yearOf(p.ended) === c.year).sort((a, b) => a.ended - b.ended).pop(); return p ? [{ x, p, long: p.before + p.sessions.reduce((n, s) => n + s.minutes, 0) || (lengthOf(x.g) || 0) * 60 }] : [] }), log = games.flatMap(x => x.sessions.filter(s => yearOf(s.on) === c.year))
+  return { YEARLY: () => ends.length, SHORT: () => ends.filter(e => e.long && e.long <= c.bound * 60).length, LONG: () => ends.filter(e => e.long >= c.bound * 60 && e.long).length, OLD: () => ends.filter(e => e.x.g.year && e.x.g.year < c.bound).length, GENRES: () => new Set(ends.flatMap(e => e.x.genres)).size, PLATFORMS: () => new Set(ends.map(e => e.p.platform.toLowerCase()).filter(Boolean)).size, HOURS: () => Math.floor(log.reduce((n, s) => n + s.minutes, 0) / 60), DAYS: () => new Set(log.map(s => s.on)).size }[c.kind]()
 }
+const challenges = () => all(L.extras && L.extras.challenges).filter(c => Object.hasOwn(GOALS, c.kind) && num(c.target, 1, 1e5) && num(c.year, 1950, 2200))
+const yearly = () => num(+(L.extras && L.extras.look || {}).goal, 1, 9999)
+/** What was set out to do in a year. Over all time it is this year's. */
+const goalsOf = (games, year) => {
+  const now_ = new Date().getFullYear(), of = year || now_, more = wanted('CHALLENGES'), list = [...(yearly() && of === now_ ? [{ kind: 'YEARLY', target: yearly(), year: now_ }] : []), ...(more ? challenges().filter(c => c.year === of) : [])], open = of >= now_ && (more || !yearly())
+  if (!list.length && !open) return []
+  return [el('h2', '', 'Goals'), ...list.map(c => { const n = goalAt(c, games), bar = el('span', { class: 'bar', 'aria-hidden': 'true' }); bar.style.setProperty('--full', Math.min(100, n / c.target * 100) + '%'); return el('button', { class: 'pane goal', onclick: () => setGoal(c) }, el('span', 'line', el('span', 'item', c.kind === 'YEARLY' ? 'Finish ' + many(c.target, 'game', 'games') + ' in ' + c.year : goalText(c)), el('span', 'muted', n >= c.target ? 'Done, ' + n : n + ' of ' + c.target)), bar) }), open ? el('button', { class: 'button quiet goal', onclick: () => setGoal(null, of) }, 'New goal') : '']
+}
+const setGoal = async (had, year = new Date().getFullYear()) => {
+  const now_ = new Date().getFullYear(), fixed = had && had.kind === 'YEARLY', kinds = [...(fixed || !had && !yearly() && year === now_ ? [['YEARLY', 'Finish games each year']] : []), ...(fixed || !wanted('CHALLENGES') ? [] : Object.entries(GOALS).map(([id, [label]]) => [id, label]))]
+  const kind = pickFrom(kinds, had ? had.kind : kinds[0][0]), target = el('input', { type: 'number', min: 1, max: 99999, inputmode: 'numeric', required: true, value: had ? had.target : 12 }), bound = el('input', { type: 'number', min: 1, max: 9999, inputmode: 'numeric', value: had && had.bound || '' }), when = pickFrom([...new Set([had && had.year, year, now_, now_ + 1].filter(Boolean))].sort().map(y => [String(y), String(y)]), String(had ? had.year : year)), ask_ = el('span', ''), line_ = labelled('', bound), units = el('span', ''), much = el('label', 'labelled', units, target), years = labelled('Year', when)
+  line_.firstChild.replaceWith(ask_)
+  const fit = anew => { const k = kind.value, g = GOALS[k] || []; ask_.textContent = g[1] || ''; line_.hidden = !g[1]; years.hidden = k === 'YEARLY'; units.textContent = { GENRES: 'Genres', PLATFORMS: 'Platforms', HOURS: 'Hours', DAYS: 'Days' }[k] || 'Games'; target.max = k === 'DAYS' ? 366 : 9999; if (anew) { target.value = { HOURS: 200, DAYS: 100, YEARLY: 12 }[k] || 5; bound.value = g[2] || '' } }; kind.onchange = () => fit(true); fit(!had)
+  const r = await asking(had ? 'Edit goal' : 'New goal', [kinds.length > 1 ? labelled('Goal', kind) : '', el('div', 'side-by-side', much, line_), years], () => num(+target.value, 1, 9999) !== null && (line_.hidden || num(+bound.value, 1, 9999) !== null), 'Save', had ? shut => el('button', { class: 'button quiet', type: 'button', onclick: () => shut('delete') }, 'Remove') : null); if (!r) return
+  const k = kind.value, yearly_ = k === 'YEARLY', next = { kind: k, target: +target.value, ...(line_.hidden ? {} : { bound: +bound.value }), year: +when.value }
+  if (await doing(() => changeExtras(v => { if (yearly_) v.look = { ...v.look, goal: r === 'delete' ? 0 : +target.value }; else swap(v, 'challenges', had, r === 'delete' ? null : next) }))) render()
+}
+
 /** Bars side by side, with a letter under each. */
 const barsOf = (list, under, said) => { const e = el('div', { class: 'spread', role: 'img', 'aria-label': said }, list.map((n, i) => { const bar = el('i'); bar.style.height = Math.max(3, n / Math.max(...list) * 72) + 'px'; return el('span', '', bar, el('small', 'muted', under[i])) })); e.style.setProperty('--n', list.length); return e }
 
@@ -1702,6 +1801,8 @@ const begin = async () => {
   // Whoever has the app goes straight there. Without it, nothing happens. Coming back or reloading means they want the page.
   if (android && !S.me && (name === 'post' || name === 'person') && way && way.type === 'navigate' && !document.referrer.startsWith(location.origin)) location.href = SCHEME + ':/open?' + (name === 'post' ? 'post=' + q.get('post') : 'person=' + q.get('person'))
   let then = null
+  // A sign-in comes back to an address of its own, which the app does not open. From there on it is the ordinary one, without loading again.
+  if (location.pathname.endsWith('/signed-in.html')) history.replaceState(null, '', './' + location.search)
   if (q.has('state') && !framed) {
     history.replaceState(null, '', location.pathname); try { then = sessionStorage.getItem('back'); sessionStorage.removeItem('back') } catch (e) { }
     main.replaceChildren(faint(3)); $('hello').hidden = true
