@@ -2,7 +2,7 @@
 <html lang="en">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-0mD53x3UVChGSB5VhxGtdS05yE5XiBDwAMyn0+HLUT0='; style-src 'unsafe-inline'; font-src 'self'; img-src 'self' https: blob:; manifest-src 'self'; connect-src https:; worker-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-IEzV3DhF4rNmp29uQepa7eBcykeuQvsnu5VQtIbhgfU='; style-src 'unsafe-inline'; font-src 'self'; img-src 'self' https: blob:; manifest-src 'self'; connect-src https:; worker-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="description" content="Rate the games you play, keep a private log of them, and see what friends play.">
 <meta name="theme-color" content="#090a0c" media="(prefers-color-scheme: dark)">
@@ -457,11 +457,16 @@ dialog::backdrop { background: var(--veil) }
 .icons .face { width: 48px; height: 48px }
 
 /* The same floating glass as the app's own bar. */
-#dock { position: sticky; bottom: calc(16px + env(safe-area-inset-bottom)); z-index: 2; align-self: center; display: grid; --wide: 112px; grid-template-columns: repeat(3, var(--wide)); padding: 6px; border-radius: 34px; background: var(--glass); border: 1px solid var(--edge); -webkit-backdrop-filter: blur(12px) saturate(1.6); backdrop-filter: blur(12px) saturate(1.6) }
+#dock { position: sticky; bottom: calc(16px + env(safe-area-inset-bottom)); z-index: 2; align-self: center; display: grid; --wide: 54px; --open: 136px; grid-template-columns: repeat(5, var(--wide)); padding: 6px; border-radius: 34px; background: var(--glass); border: 1px solid var(--edge); -webkit-backdrop-filter: blur(12px) saturate(1.6); backdrop-filter: blur(12px) saturate(1.6) }
 #dock a { position: relative; display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 52px; border-radius: 26px; font-weight: 500; text-decoration: none; transition: color .2s }
+#dock:not(.none) { grid-template-columns: var(--cells) }
+#dock a span { display: none }
+#dock [aria-current] span { display: inline }
+#dock .new::after { content: ''; position: absolute; top: 12px; left: 50%; margin-left: 8px; width: 8px; height: 8px; border-radius: 50%; background: var(--rose) }
+#dock .new[aria-current]::after { left: 28px; margin: 0 }
 #dock [aria-current] { color: var(--on-main) }
-#dock::before { content: ''; position: absolute; left: 6px; top: 6px; width: var(--wide); height: 52px; border-radius: 26px; background: var(--main); transition: transform .35s var(--out), opacity .2s }
-#dock::before { transform: translateX(calc(var(--at, 0) * 100%)) }
+#dock::before { content: ''; position: absolute; left: 6px; top: 6px; width: var(--open); height: 52px; border-radius: 26px; background: var(--main); transition: transform .35s var(--out), opacity .2s }
+#dock::before { transform: translateX(calc(var(--at, 0) * var(--wide))) }
 #dock.none::before { opacity: 0 }
 #toast { position: fixed; left: 20px; right: 20px; bottom: calc(100px + env(safe-area-inset-bottom)); z-index: 4; display: grid; justify-items: center; pointer-events: none }
 #toast p { padding: 12px 20px; border-radius: 24px; background: var(--main); color: var(--on-main); font-weight: 500; animation: rise .3s var(--out) }
@@ -487,15 +492,19 @@ body.in footer { display: none }
 @media (max-width: 819px) {
   /* The place to write needs the foot of the page for itself. */
   body.in[data-at=post] #dock, body:not(.in):is([data-at=you], [data-at=library]) #dock { display: none }
-  body.in:is([data-at=home], [data-at=you], [data-at=library]) header { display: none }
-  body.in:is([data-at=home], [data-at=you], [data-at=library]) main { padding-top: 12px }
+  body.in:is([data-at=home], [data-at=search], [data-at=community], [data-at=library], [data-at=you]) header { display: none }
+  body.in:is([data-at=home], [data-at=search], [data-at=community], [data-at=library], [data-at=you]) main { padding-top: 12px }
 }
-@media (max-width: 359px) { .fan { zoom: .86 } .said.under { margin-left: 20px } .tabs { gap: 12px } #dock { --wide: 96px } }
+@media (max-width: 359px) { .fan { zoom: .86 } .said.under { margin-left: 20px } .tabs { gap: 12px } }
+@media (max-width: 389px) { #dock { --wide: 48px; --open: 130px } }
+@media (max-width: 359px) { #dock { --wide: 42px; --open: 124px } #dock a { gap: 6px } .now { gap: 12px; padding-right: 12px } .now .button { padding: 8px 12px } }
 @media (min-width: 820px) {
   header { min-height: 88px }
   header, main, footer, #hello { padding-left: 32px; padding-right: 32px }
   /* The rail at the side, as on a tablet. */
-  #dock { position: fixed; left: 24px; top: 50%; bottom: auto; transform: translateY(-50%); grid-template-columns: 80px; border-radius: 32px }
+  #dock { position: fixed; left: 24px; top: 50%; bottom: auto; transform: translateY(-50%); border-radius: 32px }
+  #dock, #dock:not(.none) { grid-template-columns: 80px }
+  #dock a span, #dock [aria-current] span { display: inline }
   #dock a { flex-direction: column; gap: 4px; min-height: 72px; font-size: 14px; line-height: 20px }
   #dock::before { width: 80px; height: 72px }
   #dock::before { transform: translateY(calc(var(--at, 0) * 100%)) }
@@ -550,6 +559,74 @@ body.in footer { display: none }
 .day[aria-pressed=true] { outline: 2px solid var(--ink); outline-offset: -2px }
 .over-day::after { content: ''; position: absolute; left: 50%; bottom: 5px; width: 5px; height: 5px; margin-left: -2px; border-radius: 50%; background: var(--ink) }
 .mine > .chips + .labelled { margin-top: 16px }
+
+/* Home */
+.top { display: flex; align-items: baseline; gap: 12px; min-height: 48px }
+.top > h2 { flex: 1; min-width: 0 }
+.top + .rows { margin-top: 0 }
+.text { min-height: 48px; display: inline-flex; align-items: center; color: var(--muted); font-size: 14px; font-weight: 500; text-decoration: none }
+.text:hover { color: var(--ink) }
+.home > section + section { margin-top: 24px }
+.playing { display: grid; grid-auto-flow: column; grid-auto-columns: min(308px, 82%); gap: 12px; overflow-x: auto; scrollbar-width: none; margin: 0 -20px; padding: 4px 20px; scroll-snap-type: x proximity; scroll-padding: 20px }
+.playing.one { grid-auto-columns: 100% }
+.now { display: flex; gap: 16px; padding: 0 16px 0 0; overflow: hidden; scroll-snap-align: start }
+.now > a { flex: none; width: 84px }
+.now .art { height: 100%; min-height: 126px; aspect-ratio: auto; border-radius: 0 }
+.now > div { flex: 1; min-width: 0; padding: 12px 0; align-self: center }
+.now .item { display: block; text-decoration: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+.duo { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px }
+.ahead { position: relative; border-radius: 24px; overflow: hidden; background: var(--pane) }
+.ahead .scene { aspect-ratio: 16 / 10; border-radius: 0 }
+.ahead .over { display: block; position: relative; margin-top: -64px; padding: 0 20px }
+.ahead .title { display: block; text-decoration: none }
+.ahead .duo { position: relative; padding: 0 20px 20px; margin-top: 16px }
+.ideas .top { align-items: baseline }
+.ideas .row { grid-auto-columns: 124px; margin: 0 -20px; padding: 4px 20px; gap: 8px; align-items: start }
+.idea { position: relative; min-width: 0 }
+.idea p { margin-top: 8px; font-size: 14px; line-height: 20px }
+.idea p > span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+.idea .spot { position: absolute; right: 0; bottom: 0 }
+.idea:has(p) .spot { bottom: 48px }
+.plus { position: relative; flex: none; display: grid; place-items: center; width: 52px; height: 52px; border-radius: 50% }
+.plus::before { content: ''; position: absolute; inset: 8px; border-radius: 50%; background: var(--glass); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); transition: background-color .15s }
+.plus:hover::before { background: var(--chip) }
+.plus .icon { position: relative; width: 20px; height: 20px }
+.plus.on { color: var(--on-main) }
+.plus.on::before { background: var(--main) }
+.hit { display: flex; align-items: center; gap: 4px }
+.hit .result { flex: 1; min-width: 0 }
+.hit .plus:not(.on)::before { background: var(--pane); -webkit-backdrop-filter: none; backdrop-filter: none }
+.hit .plus:hover:not(.on)::before { background: var(--off) }
+.ideas-only { padding-top: 24px }
+
+/* Search */
+.chips.links { align-items: center }
+.chips.links > * { flex: none; display: inline-flex; align-items: center; min-height: 48px; padding: 0 16px; border-radius: 24px; background: var(--pane); font-weight: 500; text-decoration: none; font-size: 16px }
+.chips.links > :hover { background: var(--off) }
+.genres { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 12px }
+.genres a { position: relative; display: block; aspect-ratio: 15 / 8; border-radius: 20px; overflow: hidden; color: #f4f5f7; font-weight: 500; text-decoration: none; background: #1b1d21 }
+.genres .scene { position: absolute; inset: 0; width: 100%; height: 100%; aspect-ratio: auto; border-radius: 0 }
+.genres .scene img { width: 100%; height: 100%; object-fit: cover; transition: opacity .25s, transform .35s var(--out) }
+.genres a:hover img { transform: scale(1.03) }
+.genres .right img { object-position: 100% 50% }
+.genres a::after { content: ''; position: absolute; inset: 0; background: linear-gradient(transparent 20%, rgb(9 10 12 / 76%)) }
+.genres a > span:last-child { position: absolute; left: 16px; bottom: 12px; z-index: 1 }
+.links ~ h2 { margin: 24px 0 0 }
+.by-hand { margin-top: 20px }
+.column > [role=status] > div + div { margin-top: 20px }
+h1 + div:has(> .stack), h1 + div:has(> .faint) { margin-top: 16px }
+.home .empty { margin-bottom: 24px }
+.pair-of .button { margin-top: 0 }
+.ends { display: none; gap: 4px; align-self: center }
+.ends .round { width: 40px; height: 40px }
+.ends .icon { width: 20px; height: 20px }
+@media (hover: hover) and (pointer: fine) { .ends:not([hidden]) { display: flex } }
+@media (min-width: 820px) {
+  .genres { grid-template-columns: repeat(5, minmax(0, 1fr)) }
+  .genres a { aspect-ratio: 4 / 3 }
+  .ahead .scene { aspect-ratio: 16 / 7 }
+  .home .row, .home .playing, .ideas-only .row { margin: 0; padding: 4px 0; scroll-padding: 0 }
+}
 </style>
 <a class="skip button" href="#main">Skip to the page</a>
 <header>
@@ -569,8 +646,8 @@ body.in footer { display: none }
 <div class="phones"><img data-src="library.webp" width="390" height="844" alt="The library in Backlit, with the game being played at the top"><img data-src="profile.webp" width="390" height="844" alt="A profile in Backlit, with favorite games and the hours played"></div>
 </section>
 <main id="main" tabindex="-1"></main>
-<footer><div class="in small muted"><p>Backlit is a game log for Android and the web. Your library is yours alone until you share something from it. When you look for a game to add, the words go to Wikidata, Wikipedia and Apple.</p><p><a href="https://github.com/back-lit/Backlit">Source code</a></p></div></footer>
-<nav id="dock" aria-label="Pages"><a href="./" data-tab="home">Home</a><a href="?show=library" data-tab="library">Library</a><a href="?show=you" data-tab="you">Profile</a></nav>
+<footer><div class="in small muted"><p>Backlit is a game log for Android and the web. Your library is yours alone until you share something from it. What you search for goes to Wikidata, Wikipedia, Apple and Bluesky. Suggestions are worked out in your browser.</p><p><a href="https://github.com/back-lit/Backlit">Source code</a></p></div></footer>
+<nav id="dock" aria-label="Pages"><a href="./" data-tab="home" aria-label="Home"><span>Home</span></a><a href="?show=search" data-tab="search" aria-label="Search"><span>Search</span></a><a href="?show=community" data-tab="community" aria-label="Community"><span>Community</span></a><a href="?show=library" data-tab="library" aria-label="Library"><span>Library</span></a><a href="?show=you" data-tab="you" aria-label="Profile"><span>Profile</span></a></nav>
 <div id="toast" role="status"></div>
 <noscript><p class="nothing">Shared games are read from Bluesky by a script, so this page needs JavaScript to show them.</p></noscript>
 <script>'use strict'
@@ -780,7 +857,7 @@ const markOf = async title => 'backlit:game/' + hex((await sha(bytes(core(title)
 
 // What is known
 
-const S = { me: null, follows: new Set(), followers: new Set(), barred: new Set(), likes: new Map(), people: {}, icons: {}, intros: {}, pages: {}, theirs: {}, posts: new Map(), said: new Map(), hearts: new Map(), wall: null, leaf: new Map(), near: null, next: null, news: 0, scope: '', choices: new Map(), polls: new Map(), tastes: new Map(), along: new Map(), quiet: null }
+const S = { me: null, follows: new Set(), followers: new Set(), barred: new Set(), likes: new Map(), people: {}, icons: {}, intros: {}, pages: {}, theirs: {}, posts: new Map(), said: new Map(), hearts: new Map(), wall: null, leaf: new Map(), near: null, next: null, news: 0, scope: '', choices: new Map(), polls: new Map(), tastes: new Map(), along: new Map(), quiet: null, shown: new Map(), settled: null }
 const shelf = (name, value) => { try { if (value === undefined) return JSON.parse(localStorage.getItem('backlit.' + name)); if (value === null) localStorage.removeItem('backlit.' + name); else localStorage.setItem('backlit.' + name, JSON.stringify(value)) } catch (e) { return null } }
 const blocked = () => shelf('blocked') || []
 /** Whom and what the app hides, from the copy it keeps in the account. It stands in this browser too, so the first page needs no answer for it. */
@@ -1267,19 +1344,14 @@ const feed = async (into, live, mine, anew) => {
   if (ready() && !anew) return
   try { await (mine ? nearby() : Promise.all([wall(), Promise.race([closeBy().catch(none), new Promise(r => setTimeout(r, 2500))])])); if (live()) show() } catch (e) { if (live() && !ready()) into.replaceChildren(empty('Bluesky did not answer', 'Check your connection.', el('button', { class: 'button', onclick: () => render(true) }, 'Try again'))) }
 }
+/** Someone found by name. Only who uses Backlit has a page here and can be followed. */
+const personRow = (who, here) => { const p = person(who), b = on => { const e = el('button', { class: 'button slight' + (on ? ' quiet' : ''), 'aria-label': (on ? 'Stop following ' : 'Follow ') + p.name, onclick: async () => { if (needs()) return; e.disabled = true; await follow(who, !on); e.replaceWith(b(S.follows.has(who))) } }, on ? 'Following' : 'Follow'); return e }; return el('div', 'line found', el(here ? 'a' : 'div', here ? { class: 'person', href: toPerson(who) } : 'person', face(who), el('span', '', el('b', '', p.name), el('span', 'muted small', '@' + p.handle + (here ? '' : ', not on Backlit')))), here ? b(S.follows.has(who)) : null) }
+/** Those on Bluesky whose name starts like this, who uses Backlit first. */
+const peopleLike = async text => {
+  const words_ = text.trim().replace(/^@/, ''), r = await get(PLACES.book + '/xrpc/app.bsky.actor.searchActorsTypeahead?limit=12&q=' + E(words_)), all = (r.actors || []).filter(p => DID.test(p.did) && p.did !== S.me && !hidden(p.did)); for (const p of all) S.people[p.did] = personOf(p)
+  const here = await Promise.all(all.map(p => turn(() => front(p.did).catch(none)))); return all.map((p, i) => [p.did, here[i] === true]).filter(([d]) => shows(d)).sort((a, b) => b[1] - a[1])
+}
 const views = {
-  async home(q, live, anew) {
-    if (!S.me) {
-      $('hello').hidden = false; $('hello').querySelectorAll('img[data-src]').forEach(i => { i.src = i.dataset.src; i.removeAttribute('data-src') }); if (!$('wall').firstChild) $('wall').append(leaning())
-      const into = el('div'); main.replaceChildren(el('section', 'column lately', el('h2', '', 'Shared lately'), into)); return feed(into, live, false, anew)
-    }
-    const into = el('div'), mine = shelf('feed') === 'following'
-    const pick = to => () => { shelf('feed', to); views.home(q, live) }, seg = (label, to, on) => el('button', { 'aria-pressed': String(on), onclick: pick(to) }, label)
-    const bell = round('Bell', S.news ? 'Activity, ' + S.news + ' new' : 'Activity', () => go('?show=activity')); if (S.news) bell.append(el('i', 'dot'))
-    main.replaceChildren(el('div', 'column', el('h1', 'unseen', 'Home'), el('div', 'tools', el('div', { class: 'tabs', role: 'group', 'aria-label': 'What to show' }, seg('Everyone', 'everyone', !mine), seg('Following', 'following', mine)), bell, round('PersonAdd', 'Find people', () => go('?show=people'))), into))
-    return feed(into, live, mine, anew)
-  },
-
   async post(q, live) {
     const [who, key] = q.get('post').split('/'), uri = 'at://' + who + '/' + ROOT + '.share/' + key, had = S.posts.get(uri)
     if (!had || !S.people[who]) main.replaceChildren(el('div', 'faint tall'))
@@ -1290,7 +1362,7 @@ const views = {
     if (S.people[who] && S.people[who].flagged && who !== S.me && !S.follows.has(who) && !views.post.anyway) return main.replaceChildren(empty('Marked by Bluesky\u2019s moderators', 'It may show something you would rather not see.', el('button', { class: 'button quiet', onclick: () => { views.post.anyway = true; render() } }, 'Show it anyway')))
     document.title = p.title + ', shared from Backlit'
     const list = p.kind === 'list', goal = p.kind === 'goal', vote = p.kind === 'vote', back = p.kind === 'year', along = p.kind === 'along', rest = el('div', 'rest'), out = el('article', 'column page'), src = picture(who, p.cover)
-    const does = el('div', 'does', round('Share', 'Send a link', () => send(linkTo(who, key))), round('More', 'More options', () => menu(who, p, () => go('./'))))
+    const does = el('div', 'does', round('Share', 'Send a link', () => send(linkTo(who, key))), round('More', 'More options', () => menu(who, p, () => go('?show=community'))))
     if (list) out.append(does, fan(who, p.games.slice(0, 4)), el('h1', 'large', p.title), byline(p, null, many(p.size, 'game', 'games')))
     else if (back) out.append(does, fan(who, p.games), el('h1', 'large', p.title), byline(p, null, yearFacts(p)))
     else if (vote) out.append(does, fan(who, p.games), el('h1', 'large', p.title), byline(p))
@@ -1363,8 +1435,10 @@ const views = {
     document.title = title + ' on Backlit'
     // What is known of it here stands there at once, and the visitor's own part before what others say.
     let mine = null, has = !S.me; const top = el('div'), had = await (S.me && mayKeep() ? library().then(() => mineOf(title, q.get('id')), none) : null); if (!live()) return; mine = had; has ||= !mayKeep()
-    top.append(mine ? ownPart(mine) : S.me && mayKeep() ? L.off ? offline() : el('button', { class: 'button', onclick: () => { const p = [...S.posts.values()].filter(p => ofGame(p) && core(p.title) === core(title)).sort((a, b) => !!b.steam - !!a.steam)[0] || {}; addIt({ title: p.title || title, year: p.year, steam: p.steam, studio: p.studio, cover: steamArt(p.steam, 'library_600x900') }) } }, 'Add to your library') : '')
-    const paint = all => { const p = all.find(x => x.steam) || all.find(x => x.cover) || all[0], shot = all.find(x => x.cover), studio = (all.find(x => x.studio) || {}).studio; const by = mine && cut(mine.g.developer || mine.g.publisher, 80).split('|')[0] || studio; main.replaceChildren(el('article', 'column page', banner([...(mine ? wideOf(mine) : []), ...wide(p), shot && picture(shot.by, shot.cover)]), mine && !L.off ? el('div', 'does', round('More', 'More options', () => ownMenu(mine))) : '', el('div', 'over', el('h1', 'title', mine ? mine.title : p ? p.title : title), el('div', 'rated')), by || mine ? el('p', 'facts', [by && 'by ' + by, mine && mine.g.year, mine && mine.genres.slice(0, 3).join(', ')].filter(Boolean).join(', ')) : '', top, into)); fit() }
+    // A game from a suggestion or a search is known before anyone shares something about it.
+    if (!mine && q.has('steam') && !S.shown.has(core(title))) { await shopped().catch(none); if (!live()) return } const steam = num(+q.get('steam'), 1, 1e9), g = mine ? null : S.shown.get(core(title)) || shop && shop.by.get(core(title)) || (steam ? { title, steam, cover: steamArt(steam, 'library_600x900') } : null)
+    top.append(mine ? ownPart(mine) : S.me && mayKeep() ? L.off ? offline() : el('button', { class: 'button', onclick: () => { const p = [...S.posts.values()].filter(p => ofGame(p) && core(p.title) === core(title)).sort((a, b) => !!b.steam - !!a.steam)[0] || {}; addIt(g ? g.tags ? asFound(g) : g : { title: p.title || title, year: p.year, steam: p.steam, studio: p.studio, cover: steamArt(p.steam, 'library_600x900') }) } }, 'Add to your library') : '')
+    const paint = all => { const p = all.find(x => x.steam) || all.find(x => x.cover) || all[0], shot = all.find(x => x.cover), studio = (all.find(x => x.studio) || {}).studio || g && g.studio; const by = mine && cut(mine.g.developer || mine.g.publisher, 80).split('|')[0] || studio; main.replaceChildren(el('article', 'column page', banner([...(mine ? wideOf(mine) : []), ...wide(p), shot && picture(shot.by, shot.cover), ...(g ? [...wide(g), g.cover] : [])]), mine && !L.off ? el('div', 'does', round('More', 'More options', () => ownMenu(mine))) : '', el('div', 'over', el('h1', 'title', mine ? mine.title : p ? p.title : g ? g.title : title), el('div', 'rated')), by || mine || g ? el('p', 'facts', [by && 'by ' + by, mine ? mine.g.year : g && g.year, mine ? mine.genres.slice(0, 3).join(', ') : g && (g.tags ? genresOf(g) : g.genres)].filter(Boolean).join(', ')) : '', top, into)); fit() }
     paint(known)
     const feeling = felt(mark), [scores, l, about] = await Promise.all([tally(mark, 'share:about', 'scored', scoreIn), links(mark, 'share:said', 40), links(mark, 'share:about', 12)])
     const find = l => Promise.all((l ? l.from : []).map(x => turn(() => fetchPost(x.did, x.rkey)).catch(none))).then(all => all.filter(p => p && core(p.title) === core(title))), [said, others] = await Promise.all([find(l), find(about)]); await meet([...said, ...others].map(p => p.by))
@@ -1416,7 +1490,6 @@ const views = {
   async people(q, live) {
     document.title = 'Find people on Backlit'
     const into = el('div'), field = el('input', { type: 'search', placeholder: 'Name or Bluesky handle', 'aria-label': 'Name or Bluesky handle', autocapitalize: 'none', spellcheck: 'false', enterkeyhint: 'search' })
-    const row = (who, here) => { const p = person(who), b = on => { const e = el('button', { class: 'button slight' + (on ? ' quiet' : ''), 'aria-label': (on ? 'Stop following ' : 'Follow ') + p.name, onclick: async () => { if (needs()) return; e.disabled = true; await follow(who, !on); e.replaceWith(b(S.follows.has(who))) } }, on ? 'Following' : 'Follow'); return e }; return el('div', 'line found', el(here ? 'a' : 'div', here ? { class: 'person', href: toPerson(who) } : 'person', face(who), el('span', '', el('b', '', p.name), el('span', 'muted small', '@' + p.handle + (here ? '' : ', not on Backlit')))), here ? b(S.follows.has(who)) : null) }
     main.replaceChildren(el('div', 'column', el('h1', '', 'Find people'), el('div', 'search', icon('Search'), field), into))
     let turnNo = 0, ready = null
     const suggest = async () => {
@@ -1427,14 +1500,13 @@ const views = {
       if (S.me) { let cursor; for (let i = 0; i < 10; i++) { const r = await get(PLACES.book + '/xrpc/app.bsky.graph.getFollows?' + new URLSearchParams({ actor: S.me, limit: 100, ...(cursor ? { cursor } : {}) })).catch(none); known.push(...(r && r.follows || []).map(p => p.did)); cursor = r && r.cursor; if (!cursor) break } known = known.filter(d => here.includes(d) && !S.follows.has(d)).slice(0, 50) }
       const some = known.length ? known : here.filter(d => !S.follows.has(d)).slice(0, 12); await meet(some)
       if (!live() || mineNow !== turnNo) return
-      const all = some.filter(shows); ready = el('div', '', all.length ? [el('h2', '', known.length ? 'Already on your Bluesky' : 'On Backlit'), el('p', 'muted small', 'Follows here stay in Backlit'), ...all.map(d => row(d, true))] : el('p', 'muted', who ? 'Search for a name.' : 'Bluesky did not answer. Try again in a moment')); into.replaceChildren(ready)
+      const all = some.filter(shows); ready = el('div', '', all.length ? [el('h2', '', known.length ? 'Already on your Bluesky' : 'On Backlit'), el('p', 'muted small', 'Follows here stay in Backlit'), ...all.map(d => personRow(d, true))] : el('p', 'muted', who ? 'Search for a name.' : 'Bluesky did not answer. Try again in a moment')); into.replaceChildren(ready)
     }
     const search = async () => {
       const words = field.value.trim().replace(/^@/, ''), mineNow = ++turnNo; if (!words) return suggest()
       into.replaceChildren(faint(3, 'low')); await new Promise(go => setTimeout(go, 300)); if (mineNow !== turnNo) return
-      const r = await get(PLACES.book + '/xrpc/app.bsky.actor.searchActorsTypeahead?limit=12&q=' + E(words)).catch(none), all = (r && r.actors || []).filter(p => DID.test(p.did) && p.did !== S.me && !hidden(p.did)); for (const p of all) S.people[p.did] = personOf(p)
-      const here = await Promise.all(all.map(p => turn(() => front(p.did).catch(none)))); if (!live() || mineNow !== turnNo) return
-      const rows = all.map((p, i) => [p.did, here[i] === true]).filter(([d]) => shows(d)).sort((a, b) => b[1] - a[1]); into.replaceChildren(el('div', '', rows.length ? rows.map(x => row(...x)) : el('p', 'muted', r ? 'Nobody on Bluesky has this name' : 'Bluesky did not answer. Try again in a moment')))
+      const found = await peopleLike(words).catch(none); if (!live() || mineNow !== turnNo) return
+      into.replaceChildren(el('div', '', found && found.length ? found.map(x => personRow(...x)) : el('p', 'muted', found ? 'Nobody on Bluesky has this name' : 'Bluesky did not answer. Try again in a moment')))
     }
     field.oninput = search; if (matchMedia('(pointer: fine)').matches) field.focus()
     return suggest()
@@ -1506,10 +1578,11 @@ const asked = () => {
   else if (q.has('person')) { if (DID.test(q.get('person'))) return [q.get('person') === S.me ? 'you' : 'person', q] }
   else if (q.has('with')) { if (DID.test(q.get('with')) && q.get('with') !== S.me) return ['with', q] }
   else if (q.has('game')) { if (cut(q.get('game'), 200)) return ['game', q] }
-  else if (['you', 'people', 'activity', 'library', 'add', 'statistics', 'next', 'diary', 'lists'].includes(q.get('show'))) return [q.get('show'), q]
+  else if (['you', 'people', 'activity', 'library', 'search', 'add', 'find', 'community', 'statistics', 'next', 'diary', 'lists'].includes(q.get('show'))) return [q.get('show'), q]
   return ['home', q]
 }
-const dock = () => { const [name] = asked(), tab = ['home', 'library', 'you'].indexOf(name); document.body.classList.toggle('in', !!S.me); for (const a of $('dock').children) { const on = a.dataset.tab === name; if (on) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current') } if (tab >= 0) $('dock').style.setProperty('--at', tab); $('dock').classList.toggle('none', tab < 0); document.body.dataset.at = name }
+const TABS = ['home', 'search', 'community', 'library', 'you']
+const dock = () => { const shown_ = asked()[0], name = shown_ === 'add' ? 'search' : shown_, tab = TABS.indexOf(name); document.body.classList.toggle('in', !!S.me); for (const a of $('dock').children) { const on = a.dataset.tab === name; if (on) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current') } const talk = $('dock').children[2]; talk.classList.toggle('new', S.news > 0); talk.setAttribute('aria-label', 'Community' + (S.news > 0 ? ', ' + S.news + ' new' : '')); if (tab >= 0) { $('dock').style.setProperty('--at', tab); $('dock').style.setProperty('--cells', TABS.map((_, i) => i === tab ? 'var(--open)' : 'var(--wide)').join(' ')) } $('dock').classList.toggle('none', tab < 0); document.body.dataset.at = name }
 let depth = 0
 const going = { back: false }
 const render = async anew => {
@@ -1532,10 +1605,10 @@ const latest = async () => {
 }
 const header = (name, q) => {
   const open = $('open'), shared = name === 'post' || name === 'person'
-  $('back').hidden = !depth || name === 'home' || name === 'you' || name === 'library'
+  $('back').hidden = !depth || TABS.includes(name)
   open.hidden = !!S.me && !(android && shared) || name === 'you'
   if (android && shared) { const link = SCHEME + ':/open?' + (name === 'post' ? 'post=' + q.get('post') : 'person=' + q.get('person')); open.textContent = 'Open in app'; open.href = link; open.onclick = () => setTimeout(() => { if (document.visibilityState === 'visible') { toast('Backlit does not seem to be on this phone'); open.onclick = null; open.textContent = 'Get the app'; open.href = apk } }, 2000) }
-  else if (name !== 'home' && name !== 'library' && (android || innerWidth >= 820)) { open.textContent = innerWidth >= 820 ? 'Get Backlit for Android' : 'Get the app'; open.href = apk; open.onclick = null }
+  else if (!TABS.includes(name) && (android || innerWidth >= 820)) { open.textContent = innerWidth >= 820 ? 'Get Backlit for Android' : 'Get the app'; open.href = apk; open.onclick = null }
   else { open.textContent = 'Sign in'; open.href = '?show=you'; open.onclick = null }
 }
 const go = href => {
@@ -1557,7 +1630,7 @@ document.addEventListener('click', e => {
   const h = a.getAttribute('href'); if (h === '#main') { e.preventDefault(); main.focus() } else if (h[0] === '?' || h === './') { e.preventDefault(); go(h) }
 })
 $('back').append(icon('Back')); $('back').onclick = () => history.back()
-for (const a of $('dock').children) a.prepend(icon({ home: 'Home', library: 'Library', you: 'Person' }[a.dataset.tab]))
+for (const a of $('dock').children) a.prepend(icon({ home: 'Home', search: 'Search', community: 'People', library: 'Library', you: 'Person' }[a.dataset.tab]))
 
 /** Covers on a wall that leans back, each column drifting down at its own pace. The style sheet stops it for whoever turned animations off. */
 const leaning = () => {
@@ -1970,12 +2043,17 @@ const ORDERS = { recent: ['Last played', (a, b) => b.at - a.at], title: ['Title'
 const shown_ = some => { const here = new Set(some.map(x => x.key)); return some.filter(x => !here.has(x.v.parent)) }
 const addOns = x => { const main_ = L.games.get(x.v.parent), some = [...L.games.values()].filter(o => o.v.parent === x.key); return main_ || some.length ? el('div', 'pane', el('span', 'item', main_ ? 'Part of' : 'Add-ons'), el('div', 'entries', (main_ ? [main_] : some).map(o => el('a', { class: 'entry', href: toMine(o) }, el('span', 'item', o.title), el('span', 'muted', [SHELF[o.shelf], o.score && points(o.score)].filter(Boolean).join(', ')))))) : '' }
 const backlogOf = () => { const all = shown_([...L.games.values()].filter(x => x.shelf === 'BACKLOG')), next = x => num(x.g.upNext, 0, 1e6) ?? 1e7; return all.sort((a, b) => next(a) - next(b) || b.at - a.at) }
-/** One game to play now. What the user put first goes first, and the rest come by taste and luck. */
+/** The backlog in the order to suggest it. What the user put first goes first, and the rest come by taste and luck, which stays the same until the page is loaded again. */
+const luck = new Map(), likedKinds = () => { const loved = new Map(); for (const x of L.games.values()) if (x.score >= 75) x.genres.forEach(g => loved.set(g, (loved.get(g) || 0) + 1)); return loved }
+const lineUp = () => {
+  const loved = likedKinds(), like = x => x.genres.reduce((n, g) => n + (loved.get(g) || 0), 0) / (x.genres.length || 1), first = turns().find(x => x.shelf === 'BACKLOG'), much = x => { if (!luck.has(x.key)) luck.set(x.key, Math.random()); return x === first ? 1e9 : luck.get(x.key) * (1 + like(x)) }
+  return backlogOf().map(x => [much(x), x]).sort((a, b) => b[0] - a[0]).map(p => p[1])
+}
+/** One game to play now. */
 const oneToPlay = () => {
-  const from = backlogOf(), loved = new Map(); for (const x of L.games.values()) if (x.score >= 75) x.genres.forEach(g => loved.set(g, (loved.get(g) || 0) + 1))
-  const like = x => x.genres.reduce((n, g) => n + (loved.get(g) || 0), 0) / (x.genres.length || 1), first = turns().find(x => x.shelf === 'BACKLOG'), line_ = from.map(x => [x === first ? 1e9 : Math.random() * (1 + like(x)), x]).sort((a, b) => b[0] - a[0]).map(p => p[1]); let i = 0; const into = el('div', 'picked')
+  const line_ = lineUp(), loved = likedKinds(), first = turns().find(x => x.shelf === 'BACKLOG'); let i = 0; const into = el('div', 'picked')
   const show = () => { const x = line_[i % line_.length], why = x === first ? 'First in Up next' : x.genres.find(g => loved.has(g)); into.replaceChildren(tile(x), el('h3', '', x.title), el('p', 'muted small', [why && x !== first ? 'You like ' + why : why, lengthOf(x.g) && lengthOf(x.g) + ' h'].filter(Boolean).join(', ')), el('div', 'answers', el('button', { class: 'button quiet', disabled: line_.length < 2, onclick: () => { i++; show() } }, 'Another'), el('button', { class: 'button', onclick: async () => { if (await doing(() => change(x.key, (v, g) => setShelf(v, g, 'PLAYING')))) go(toMine(x)) } }, 'Play this'))); return into }
-  return from.length ? show() : ''
+  return line_.length ? show() : ''
 }
 /** Draws a page from what this browser kept, and again when the account has news. */
 const opened = async (live, draw, hold, anew) => {
@@ -1996,10 +2074,10 @@ const shelves = q => {
     const more = (from, to) => { grid.append(...found.slice(from, to).map(x => el('a', { href: toMine(x) }, tile(x, x.score ? points(x.score) : shelf_ === 'ALL' ? SHELF[x.shelf] : '')))); if (found.length > to) seen(grid.lastChild, () => { many_ = to + 60; note(); more(to, to + 60) }) }; more(0, many_)
     const top = stage && el('div', 'stage', scene(wideOf(stage)), el('div', 'over', el('div', '', el('a', { class: 'title', href: toMine(stage) }, stage.title), el('p', 'muted', [stage.platform, stage.minutes && time(stage.minutes)].filter(Boolean).join(', '))), L.off ? '' : el('button', { class: 'button', onclick: () => logTime(stage) }, 'Log time')))
     const next = shelf_ === 'BACKLOG' && !w && count('BACKLOG') ? el('a', { class: 'button quiet wide', href: '?show=next' }, 'What to play next') : null
-    into.replaceChildren(...[top, next, found.length ? grid : empty(games.length ? 'Nothing here' : 'Your library is empty', games.length ? '' : 'Add the games you play, or open Backlit on your phone and it brings its library here.', games.length ? '' : el('div', 'pair-of', el('a', { class: 'button', href: '?show=add' }, 'Add a game'), ...importButton()))].filter(Boolean)); const t = into.querySelector('.stage .title'); if (t) t.style.fontSize = Math.min(48, 760 / Math.sqrt(stage.title.length + 6) / 2) + 'px'
+    into.replaceChildren(...[top, next, found.length ? grid : empty(games.length ? 'Nothing here' : 'Your library is empty', games.length ? '' : 'Add the games you play, or open Backlit on your phone and it brings its library here.', games.length ? '' : el('div', 'pair-of', el('a', { class: 'button', href: '?show=search' }, 'Add a game'), ...importButton()))].filter(Boolean)); const t = into.querySelector('.stage .title'); if (t) t.style.fontSize = Math.min(48, 760 / Math.sqrt(stage.title.length + 6) / 2) + 'px'
   }
   field_.oninput = () => paint(true); only.onchange = () => paint(true); order.onchange = () => { shelf('order', order.value); paint(true) }
-  main.replaceChildren(el('div', 'column wide', el('h1', 'unseen', 'Library'), el('div', 'tools', el('div', 'search', icon('Search'), field_), round('More', 'More', () => libraryMenu()), L.off ? '' : round('Add', 'Add a game', () => go('?show=add'))), L.off ? offline() : '', pickOne([['ALL', 'All ' + whole.length], ...Object.entries(SHELF).map(([id, label]) => [id, label + ' ' + count(id)])], shelf_, id => { shelf_ = id; shelf('shelf', id); paint(true) }, 'Shelf'), games.length ? el('div', 'selects', order, only) : '', into)); paint()
+  main.replaceChildren(el('div', 'column wide', el('h1', 'unseen', 'Library'), el('div', 'tools', el('div', 'search', icon('Search'), field_), round('More', 'More', () => libraryMenu())), L.off ? offline() : '', pickOne([['ALL', 'All ' + whole.length], ...Object.entries(SHELF).map(([id, label]) => [id, label + ' ' + count(id)])], shelf_, id => { shelf_ = id; shelf('shelf', id); paint(true) }, 'Shelf'), games.length ? el('div', 'selects', order, only) : '', into)); paint()
 }
 const askOthers = async () => {
   const from = backlogOf().filter(x => !x.g.secret).slice(0, 60), chosen = new Set(from.slice(0, Math.min(3, from.length)).map(x => x.key))
@@ -2012,27 +2090,6 @@ Object.assign(views, {
     document.title = 'Your library on Backlit'
     if (!S.me) { try { sessionStorage.setItem('back', '?show=library') } catch (e) { } return views.you(q, live) }
     return opened(live, () => shelves(q), () => main.replaceChildren(el('div', 'column wide', el('h1', 'unseen', 'Library'), faint(2))), anew)
-  },
-
-  async add(q, live) {
-    if (needs()) return
-    document.title = 'Add a game to Backlit'
-    const into = el('div', { role: 'status' }), f = el('input', { type: 'search', placeholder: 'Name of a game', 'aria-label': 'Name of a game', enterkeyhint: 'search' }); f.value = cut(q.get('find'), 200)
-    main.replaceChildren(el('div', 'column', el('h1', '', 'Add a game'), el('div', 'search', icon('Search'), f), into))
-    try { await library() } catch (e) { if (live()) main.replaceChildren(el('div', 'column', noLibrary(e))); return }
-    const byHand = async () => { const t = field(f.value.trim(), { required: true }), y = el('input', { type: 'number', min: 1950, max: 2100 }), [on, onField] = platformField(''); if (await asking('Add manually', [labelled('Title', t), labelled('Year', y), onField], () => !!t.value.trim(), 'Next') === true) addIt({ title: t.value.trim(), year: y.value ? num(+y.value, 1950, 2100) : null, platform: on.value.trim() }) }
-    let n = 0; const manual = () => el('button', { class: 'button quiet wide', onclick: byHand }, 'Don\u2019t see it? Add manually')
-    const search = async () => {
-      const text = f.value.trim(), mineNow = ++n; if (text.length < 2) return into.replaceChildren(manual(), ...importButton('wide'))
-      into.replaceChildren(faint(4, 'low')); await new Promise(go => setTimeout(go, 600)); if (mineNow !== n) return
-      const [a, b] = await Promise.all([wiki(text).catch(() => new Promise(go => setTimeout(go, 2500)).then(() => mineNow === n ? wiki(text) : null)).catch(none), phones(text).catch(none)]); if (!live() || mineNow !== n) return
-      // A game that several know is one result, the one that says more. What people here shared is known without asking anyone.
-      const known = new Set((a || []).map(g => core(g.title))), here = new Map(); for (const p of S.posts.values()) if (ofGame(p) && p.steam && p.title.toLowerCase().includes(text.toLowerCase())) here.set(core(p.title), { title: p.title, year: p.year, steam: p.steam, studio: p.studio, cover: steamArt(p.steam, 'library_600x900') })
-      for (const k of known) here.delete(k); for (const k of here.keys()) known.add(k)
-      const near = g => core(g.title) === core(text) ? 0 : core(g.title).startsWith(core(text)) ? 1 : 2, found = [...(a || []), ...here.values(), ...(b || []).filter(g => !known.has(core(g.title)))].map((g, i) => [near(g), i, g]).sort((x, y) => x[0] - y[0] || (x[0] === 1 ? x[2].title.length - y[2].title.length : 0) || x[1] - y[1]).map(x => x[2])
-      into.replaceChildren(el('div', 'rows', found.map(g => { let has = mineOf(g.title, null, g.year); const end = el('span', 'muted small'), b = el('button', { class: 'result', onclick: () => has ? go(toMine(has)) : addIt(g, x => { has = x; end.replaceChildren(SHELF[x.shelf]); b.focus() }) }, boxed(g.title, [g.cover, g.icon]), el('span', '', el('span', 'item', g.title), el('span', 'muted small', [g.year, g.says || g.studio, g.phone && 'phone game'].filter(Boolean).join(', '))), end); end.append(has ? 'In your library' : icon('Add')); return b })), found.length && a ? '' : el('p', 'muted', a ? 'No game found' : b ? 'Only phone games answered. Try again in a minute for the rest' : 'The search did not answer. Try again in a minute'), manual())
-    }
-    f.oninput = search; f.focus(); return search()
   },
 
   async next(q, live) {
@@ -2250,6 +2307,211 @@ Object.assign(views, {
     }, () => main.replaceChildren(el('div', 'column', faint(2))))
   },
 })
+// What to play. The games to suggest from come as one file, which games.mjs writes once a week. What somebody has and how they liked it is only compared here, in the browser.
+
+/** The ways into the search for someone without a title in mind: Steam's number for the genre, and the game whose picture stands for it. */
+const WAYS = [[19, 'Action', 814380], [122, 'RPG', 1086940], [1625, 'Platformer', 504230], [9, 'Strategy', 289070], [1664, 'Puzzle', 620], [21, 'Adventure', 1496590], [1667, 'Horror', 883710], [97376, 'Cozy', 413150, true], [1742, 'Story', 1903340], [1695, 'Open world', 292030]]
+// These lists are as in Suggest.kt, and check.js holds the two together.
+const MOOD_TAGS = { Calm: 1654, Cozy: 97376, Funny: 4136, Sad: 5608, Dark: 4342, Tense: 4064, Scary: 1667, Epic: 3965, Thoughtful: 15277, Challenging: 4026, Social: 7178 }
+const TASTE = {
+  4166: ['atmospheric', true, .6], 1654: ['relaxing', true], 97376: ['cozy', true], 4026: ['difficult', true, .8], 4136: ['funny', true, .9], 5608: ['emotional', true], 4342: ['dark', true, .8], 4726: ['cute', true, .8], 1742: ['story-rich', true, .6], 1695: ['open world', true, .7],
+  15277: ['thoughtful', true], 1677: ['turn-based', true, .9], 4004: ['retro', true, .7], 1716: ['roguelike', false], 1628: ['metroidvania', false], 29482: ['soulslike', false], 32322: ['deckbuilding', false], 1662: ['survival', false, .9], 1643: ['building', false, .9], 4328: ['city building', false], 87918: ['farming', false],
+  4434: ['Japanese role-playing', false], 122: ['role-playing', false, .6], 5716: ['mystery', false], 3942: ['science fiction', false, .6], 1684: ['fantasy', false, .5], 1667: ['horror', false], 1685: ['co-op', false, .7], 1774: ['shooter', false, .8], 1743: ['fighting', false], 699: ['racing', false], 701: ['sports', false], 1752: ['rhythm', false],
+  12472: ['management', false], 1687: ['stealth', false], 1664: ['puzzle', false, .8], 1625: ['platform', false, .8], 9: ['strategy', false, .7], 255534: ['automation', false], 1698: ['point and click', false], 3834: ['exploration', false, .6],
+}
+const KIN = { 3959: 1716, 42804: 1716, 1741: 1677, 4325: 1677, 14139: 1677, 1721: 1667, 3978: 1667, 4231: 122, 4474: 122, 5537: 1625, 1719: 4136, 19995: 4136, 1663: 1774, 3814: 1774, 5613: 5716, 7332: 1643 }
+const KNOWN = { RPG: 122, Platformer: 1625, Strategy: 9, Puzzle: 1664, Shooter: 1774, Fighting: 1743, Racing: 699, Sports: 701, 'Co-op': 1685, Cozy: 97376, 'Story rich': 1742, 'Open world': 1695, Roguelike: 1716, Metroidvania: 1628, Soulslike: 29482, Horror: 1667, 'Turn-based': 1677, Difficult: 4026, ...MOOD_TAGS }
+const LOUD = [19, 21, 122, 9, 492, 4182, 3859, 7368, 4166, 3871, 4191, 1742, 128, 113, 7481, 3839, 1697, 597, 1684, 21978, 8666, 5350, 493, 12095, 6650, 4667, 4345]
+
+let shop = null, shopping = null
+const WEEK = 7 * 864e5, shopped = () => shop ? Promise.resolve(shop) : shopping ||= get('games.json', { cache: 'default' }).then(r => {
+  const games = r.games.map(([steam, title, year, studio, liked, votes, box, tags]) => ({ steam, title, year: year || null, studio, liked, votes, core: core(title), cover: 'https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/' + steam + '/' + (box || 'library_600x900.jpg'), tags: Array.from({ length: tags.length / 2 }, (_, i) => [tags[2 * i], tags[2 * i + 1]]) }))
+  const at = new Map(games.map(g => [g.steam, g])), by = new Map(); for (const g of games) if (!by.has(g.core)) by.set(g.core, g)
+  // What rose two weeks ago is not popular this week.
+  return shop = { games, at, by, climbed: Date.now() - r.on < 11 * 864e5 ? r.climbed.map(([id, n]) => [at.get(id), n]).filter(p => p[0]) : [] }
+}).catch(e => { shopping = null; throw e })
+/** How a game of the visitor's stands in the shop, also one that they play elsewhere. */
+const inShop = x => shop && (shop.at.get(steamIn(x.g)) || shop.by.get(core(x.title))) || null
+const GENRE_NAMES = { ...Object.fromEntries(WAYS.slice(0, 7)), 1774: 'Shooter', 1743: 'Fighting', 699: 'Racing', 701: 'Sports' }, genresOf = g => g.tags.map(([t]) => KIN[t] || t).filter((t, i, all) => all.indexOf(t) === i).map(t => GENRE_NAMES[t]).filter(Boolean).slice(0, 3).join(', ')
+/** What is known of a game that is not in the library, to put it there. */
+const asFound = g => ({ title: g.title, year: g.year, steam: g.steam, studio: g.studio, cover: g.cover, genres: genresOf(g), names: [g.title, g.title + ' (video game)'] })
+
+const loudness = t => LOUD.includes(t) ? .35 : 1, voiceOf = g => g.voice ||= new Map(g.tags.map(([t, n]) => [t, Math.sqrt(n) * loudness(t)]))
+const likeness = (a, b) => { let both = 0, one = 0, two = 0; for (const [t, n] of a) { both += n * (b.get(t) || 0); one += n * n } for (const n of b.values()) two += n * n; return one && two ? both / Math.sqrt(one * two) : 0 }
+const PARTIAL = /\b(prologue|demo|playtest|soundtrack|dedicated server)\b/i, sound = g => g.liked >= 78 && g.votes >= 800 && !PARTIAL.test(g.title), worth = g => g.votes < 1 ? 0 : g.liked / 100 * Math.min(1, Math.log10(g.votes) / 4.5)
+/** What the parts and editions of one series have in common. */
+const family = title => { const w = title.toLowerCase().split(':')[0].split(' - ')[0].split(/[^\p{L}\p{N}']+/u).filter(Boolean), end = w.slice(1).findIndex(t => /^(\d+|[ivx]+|remastered|remake|definitive|enhanced|complete|ultimate|deluxe|goty|edition|game|redux|directors?|director's)$/.test(t)); return (end < 0 ? w : w.slice(0, end + 1)).join(' ') }
+/** What somebody thinks of a game: above 0 for more of it, below for less. Null when nothing says. */
+const opinion = (x, average) => x.shelf === 'WISHLIST' ? null : x.score ? (n => x.score >= 80 ? Math.max(.8, n) : n)((x.score - (average ?? 70)) / 10) : x.shelf === 'DROPPED' ? -1 : x.minutes >= 1200 ? 1 : x.shelf === 'FINISHED' ? .5 : null
+const meanOf = games => { const all = games.filter(x => x.score); return all.length ? Math.floor(all.reduce((n, x) => n + x.score, 0) / all.length) : null }
+/** The games a suggestion may start from, the best first. Without scores it is the ones played most. */
+const seedsOf = games => {
+  const all = games.filter(x => x.shelf !== 'WISHLIST' && inShop(x)), good = all.filter(x => x.score >= 80).sort((a, b) => b.score - a.score || b.at - a.at).slice(0, 12)
+  return good.length ? good : all.filter(x => !x.score && x.shelf !== 'DROPPED' && x.minutes >= 600).sort((a, b) => b.minutes - a.minutes).slice(0, 6)
+}
+const closest = (from, to, without = new Set(), most = 12) => {
+  const series = new Set(); return from.filter(g => sound(g) && !without.has(g) && !mineOf(g.title, null, g.year)).map(g => [likeness(to, voiceOf(g)) * worth(g), g]).sort((a, b) => b[0] - a[0]).map(p => p[1]).filter(g => { const f = family(g.title); return !series.has(f) && series.add(f) }).slice(0, most)
+}
+/** What the visitor's games are called, weighed by what they think of them, with how many liked games each word is on. */
+const tasteOf = games => {
+  const average = meanOf(games), sum = new Map()
+  for (const x of games) {
+    const much = opinion(x, average); if (much === null) continue
+    const s = inShop(x), said = new Map(s && s.tags.length ? s.tags.map(([t, n]) => [t, Math.sqrt(n / s.tags[0][1])]) : [...x.genres, ...words(x.g.traits, ',')].filter(n => Object.hasOwn(KNOWN, n)).map(n => [KNOWN[n], .7]))
+    for (const m of words(x.g.moods, '|')) if (Object.hasOwn(KNOWN, m)) said.set(KNOWN[m], 1)
+    const near = new Map(); for (const [t, n] of said) { const k = KIN[t] || t; near.set(k, Math.max(near.get(k) || 0, n)) }
+    for (const [t, n] of near) { const [all, count] = sum.get(t) || [0, 0]; sum.set(t, [all + much * n, count + (much > 0)]) }
+  }
+  return sum
+}
+/** The one or two words that say best what somebody likes. Empty while too little is known: a word needs three games. */
+const likesIn = taste => {
+  const sure = [...taste].filter(([t, [n, count]]) => TASTE[t] && count >= 3 && n > 1).map(([t, [n]]) => [t, n * (TASTE[t][2] || 1)]).sort((a, b) => b[1] - a[1]); if (!sure.length) return []
+  const feels = p => TASTE[p[0]][1], near = sure.slice(1).filter(p => p[1] >= sure[0][1] * .5), other = near.find(p => feels(p) !== feels(sure[0])) || (feels(sure[0]) ? near[0] : null)
+  return [sure[0], other].filter(Boolean).sort((a, b) => feels(b) - feels(a)).map(p => p[0])
+}
+const ideasFor = (games, turn) => {
+  const seeds = seedsOf(games); let from = null, because = []
+  for (let i = 0; i < Math.min(3, seeds.length) && !from; i++) { const x = seeds[(today() + turn + i) % seeds.length], s = inShop(x), near = closest(shop.games, voiceOf(s), new Set([s])); if (near.length >= 4) { from = x; because = near } }
+  const taste = tasteOf(games), likes = likesIn(taste), to = new Map([...taste].map(([t, [n]]) => [t, Math.max(0, n) * loudness(t)]))
+  const liked = likes.length ? closest(shop.games.filter(g => { const own_ = g.tags.map(p => KIN[p[0]] || p[0]); return likes.every(t => own_.includes(t)) }), to, new Set(because.slice(0, 8))) : []
+  return { from, because, liked: liked.length >= 4 ? liked : [], likes: likes.map(t => TASTE[t][0]).join(likes.length > 1 && likes.every(t => TASTE[t][1]) ? ', ' : ' ') }
+}
+
+// Covers that can be added
+
+/** The page of a game that may not be in the library. The number leads to its pictures when the page is opened again. */
+const toFound = g => '?game=' + E(g.title) + (g.steam ? '&steam=' + g.steam : '')
+/** A cover that leads to the game, with a button that puts it in the backlog at once. */
+const addable = (g, said, named) => {
+  let has = S.me && mineOf(g.title, null, g.year); const link = el('a', { href: has ? toMine(has) : toFound(g), 'aria-label': g.title + (said ? ', ' + said : ''), onclick: () => { S.shown.set(core(g.title), g) } }, boxed(g.title, [g.cover, steamArt(g.steam, 'header')].filter((u, i, all) => u && all.indexOf(u) === i))), spot = el('span', 'spot')
+  const paint = () => spot.replaceChildren(has ? el('span', { class: 'plus on', role: 'img', 'aria-label': 'In your library' }, icon('Check')) : plus)
+  const plus = el('button', { class: 'plus', 'aria-label': 'Add ' + g.title + ' to Backlog', title: 'Add to Backlog', onclick: async () => { if (needs()) return; plus.disabled = true; has = await quickAdd(g); plus.disabled = false; if (has) { link.href = toMine(has); paint() } } }, icon('Add'))
+  if (!L.off) paint(); return el('div', 'idea', link, spot, named ? el('p', { 'aria-hidden': 'true' }, el('span', '', g.title), said ? el('span', 'muted small', said) : null) : null)
+}
+const quickAdd = async g => { const x = await doing(async () => addGame(await learned(g), 'BACKLOG', g.platform)); if (!x || !x.key) return null; toast(x.shelf === 'BACKLOG' ? g.title + ' added to Backlog' : 'Already in your library'); return x }
+/** A row that goes on past the edge. A finger pushes it and a keyboard walks through it, so the two arrows are for a mouse. */
+const pushed = (row, title, beside) => {
+  const arrow = (way, name) => { const e = round(way < 0 ? 'Back' : 'Next', name, () => row.scrollBy({ left: way * row.clientWidth * .8, behavior: calm.matches ? 'auto' : 'smooth' })); e.tabIndex = -1; e.setAttribute('aria-hidden', 'true'); return e }, two = [arrow(-1, 'Back'), arrow(1, 'More')], tell = () => { two[0].disabled = row.scrollLeft < 8; two[1].disabled = row.scrollLeft + row.clientWidth > row.scrollWidth - 8; ends.hidden = row.scrollWidth <= row.clientWidth }, ends = el('span', 'ends', two)
+  row.onscroll = tell; new ResizeObserver(tell).observe(row); return [el('div', 'top', el('h2', '', title), beside ? el('span', 'muted small', beside) : null, ends), row]
+}
+const ideaRow = (title, games, beside) => el('section', 'ideas', pushed(el('div', 'row', games.map(([g, said]) => addable(g, said, true))), title, beside))
+
+/** What people here started this week, and how many of them. */
+const playedNow = () => {
+  const by = new Map(); for (const p of S.posts.values()) if (p.kind === 'started' && p.at > Date.now() - WEEK && shows(p.by) && !hushed(p)) { const c = core(p.title); by.set(c, [...(by.get(c) || []), p]) }
+  return [...by.values()].map(all => [all.find(p => p.cover) || all.find(p => p.steam) || all[0], new Set(all.map(p => p.by)).size]).sort((a, b) => b[1] - a[1]).slice(0, 48)
+}
+const listsHere = () => { const had = new Set(); return [...S.posts.values()].filter(p => p.kind === 'list' && p.games.length > 2 && shows(p.by) && !hushed(p)).sort((a, b) => b.at - a.at).filter(p => { const k = p.by + core(p.title); return !had.has(k) && had.add(k) }) }
+const listRow = p => el('a', { class: 'result', href: toPost(p) }, art(p.title, picture(p.by, (p.games.find(g => g.cover) || {}).cover)), el('span', '', el('span', 'item', p.title), el('span', 'muted small', many(p.size, 'game', 'games') + ', by ' + person(p.by).name)))
+/** One game found. It opens the choice of shelves, and the plus puts it in the backlog at once. [again] draws the list anew, as more may have been found in the meantime. */
+const result = (g, again) => {
+  const has = S.me && mineOf(g.title, null, g.year), about = has ? has.score ? 'You gave it ' + points(has.score) : 'In ' + SHELF[has.shelf] : [g.year, g.says || g.studio, g.phone && 'phone game'].filter(Boolean).join(', '), done_ = () => { again(); const b = [...main.querySelectorAll('.hit')].find(h => h.dataset.of === core(g.title)); if (b) b.firstChild.focus({ preventScroll: true }) }
+  const plus = has ? el('span', { class: 'plus on', role: 'img', 'aria-label': 'In your library' }, icon('Check')) : el('button', { class: 'plus', 'aria-label': 'Add ' + g.title + ' to Backlog', title: 'Add to Backlog', onclick: async () => { if (needs()) return; plus.disabled = true; if (await quickAdd(g)) done_(); else plus.disabled = false } }, icon('Add'))
+  return el('div', { class: 'hit', 'data-of': core(g.title) }, el('button', { class: 'result', onclick: () => { if (has) return go(toMine(has)); S.shown.set(core(g.title), g); if (S.me) addIt(g, done_); else go(toFound(g)) } }, boxed(g.title, [g.cover, g.icon]), el('span', '', el('span', 'item', g.title), el('span', 'muted small', about))), has || !L.off ? plus : '')
+}
+
+// Home
+
+let turned = 0, lovedBy = null
+const nowPlaying = all => el('section', '', pushed(el('div', 'playing' + (all.length === 1 ? ' one' : ''), all.map(x => {
+  const had = x.now ? x.now.before + x.now.sessions.reduce((n, s) => n + s.minutes, 0) : 0, last = x.sessions[0], usual = !x.counted && last && last.minutes
+  const quick = usual && el('button', { class: 'button quiet slight', 'aria-label': 'Log ' + time(usual) + ' for today', onclick: async () => { quick.disabled = true; const done_ = await doing(() => change(x.key, (v, g) => setLog(v, g, today(), usual, '', ''))); quick.disabled = false; if (done_) { toast('Logged ' + time(usual), restore(done_, done_.was)); render() } } }, '+' + time(usual))
+  return el('article', 'pane now', el('a', { href: toMine(x), 'aria-label': x.title }, tile(x)), el('div', '', el('a', { class: 'item', href: toMine(x) }, x.title), el('p', 'muted small', had ? time(had) + (last ? ', last played ' + lastDay(last.on) : '') : 'Just started'), L.off ? '' : el('div', 'duo', el('button', { class: 'button slight', onclick: () => logTime(x) }, 'Log'), quick)))
+})), 'Playing'))
+const lastDay = n => { const ago = today() - n; return ago <= 0 ? 'today' : ago === 1 ? 'yesterday' : ago < 7 ? new Date(n * 864e5).toLocaleDateString(undefined, { timeZone: 'UTC', weekday: 'long' }) : new Date(n * 864e5).toLocaleDateString(undefined, { timeZone: 'UTC', day: 'numeric', month: 'short' }) }
+const fromBacklog = () => {
+  const order = lineUp(); if (!order.length) return ''
+  const lead = turns().find(x => x.shelf === 'BACKLOG'), into = el('section'); let i = 0
+  const show = () => {
+    const x = order[i % order.length], title = el('a', { class: 'title', href: toMine(x) }, x.title), facts = [x.genres.slice(0, 2).join(', '), lengthOf(x.g) && 'about ' + lengthOf(x.g) + ' h'].filter(Boolean).join(', '); title.style.fontSize = Math.min(40, 680 / Math.sqrt(x.title.length + 6) / 2) + 'px'
+    into.replaceChildren(el('div', 'top', el('h2', '', x === lead ? 'Up next' : 'From your backlog'), el('a', { class: 'text', href: '?show=next' }, 'All')), el('div', 'ahead', scene(wideOf(x)), el('div', { class: 'over', 'aria-live': 'polite' }, title, facts ? el('p', 'muted', big(facts)) : ''), L.off ? '' : el('div', 'duo', el('button', { class: 'button', onclick: async () => { if (await doing(() => change(x.key, (v, g) => setShelf(v, g, 'PLAYING')))) go(toMine(x)) } }, 'Start'), order.length > 1 ? el('button', { class: 'button quiet', onclick: () => { i++; show(); into.querySelector('.duo .quiet').focus({ preventScroll: true }) } }, 'Another') : '')))
+  }
+  show(); return into
+}
+/** Nine or better from the people the visitor follows, without what they have. Those who score alike speak first. */
+const findLoved = async () => {
+  if (!following) await nearby(); const like = await alikeTo([...S.follows]), good = some => { const seen_ = new Set(); return some.filter(p => p.by !== S.me && ofGame(p) && p.score >= 90 && !hidden(p.by) && !hushed(p) && !mineOf(p.title, null, p.year)).sort((a, b) => b.score - a.score || b.at - a.at).filter(p => { const c = core(p.title); return !seen_.has(c) && seen_.add(c) }).slice(0, 12) }
+  const near = good((following || []).filter(p => like[p.by] >= 80)), all_ = near.length >= 3 ? near : good(following || [])
+  return lovedBy = { me: S.me, alike: near.length >= 3, games: all_.map(p => [{ title: p.title, year: p.year, steam: p.steam, studio: p.studio, cover: picture(p.by, p.cover) || steamArt(p.steam, 'library_600x900') }, person(p.by).name + ' ' + points(p.score)]) }
+}
+const popular = () => shop && shop.climbed.length ? ideaRow('Popular this week', shop.climbed.slice(0, 12).map(([g, n]) => [g, 'Up ' + many(n, 'place', 'places')]), 'on Steam') : ''
+
+Object.assign(views, {
+  async home(q, live, anew) {
+    if (!S.me) {
+      $('hello').hidden = false; $('hello').querySelectorAll('img[data-src]').forEach(i => { i.src = i.dataset.src; i.removeAttribute('data-src') }); if (!$('wall').firstChild) $('wall').append(leaning())
+      main.replaceChildren(); await shopped().catch(none); if (live()) main.replaceChildren(el('div', 'column wide ideas-only', popular())); return
+    }
+    if (anew) { turned++; lovedBy = null } if (lovedBy && lovedBy.me !== S.me) lovedBy = null
+    const into = el('div', 'column wide home'); let trouble = null
+    const draw = () => {
+      if (!live()) return
+      const games = [...L.games.values()], playing = shown_(games.filter(x => x.shelf === 'PLAYING')).sort(ORDERS.recent[1]), ideas = shop && games.length ? ideasFor(games, turned) : null
+      into.replaceChildren(...[el('h1', 'unseen', 'Home'), trouble && noLibrary(trouble), L.off ? offline() : null, !games.length && !trouble ? empty('Your shelves are empty', '', el('div', 'pair-of', el('a', { class: 'button', href: '?show=search' }, 'Add a game'), ...importButton())) : null, playing.length ? nowPlaying(playing) : null, games.length ? fromBacklog() : null,
+        ideas && ideas.from && ideaRow(ideas.from.score ? 'Because you gave ' + ideas.from.title + ' ' + points(ideas.from.score) : 'Because you played ' + ideas.from.title, ideas.because.map(g => [g])), ideas && ideas.liked.length ? ideaRow('You like ' + ideas.likes + ' games', ideas.liked.map(g => [g])) : null,
+        lovedBy && lovedBy.games.length ? ideaRow(lovedBy.alike ? 'Loved by people who score like you' : 'Loved by people you follow', lovedBy.games) : null, popular()].filter(Boolean))
+    }
+    if (mayKeep()) await recall(); if (!live()) return; main.replaceChildren(into); if (L.games.size) draw(); else into.replaceChildren(el('h1', 'unseen', 'Home'), faint(2))
+    const news = L.news; await Promise.all([library(anew).catch(e => { if (!(L.games.size && (e.code === 'Offline' || e.status >= 500))) trouble = e }), shopped().catch(none)]); draw()
+    if (!lovedBy && !L.off) { await S.settled; if (!S.follows.size || !live()) return; await findLoved().catch(none); if (lovedBy && lovedBy.games.length) { const y = scrollY; draw(); scrollTo(0, y) } }
+  },
+
+  async community(q, live, anew) {
+    const into = el('div'), mine = !!S.me && shelf('feed') === 'following'; document.title = 'Community on Backlit'
+    const pick = to => () => { shelf('feed', to); views.community(q, live) }, seg = (label, to, on) => el('button', { 'aria-pressed': String(on), onclick: pick(to) }, label)
+    const bell = round('Bell', S.news ? 'Activity, ' + S.news + ' new' : 'Activity', () => go('?show=activity')); if (S.news) bell.append(el('i', 'dot'))
+    main.replaceChildren(el('div', 'column', el('h1', S.me ? 'unseen' : '', 'Community'), S.me ? el('div', 'tools', el('div', { class: 'tabs', role: 'group', 'aria-label': 'What to show' }, seg('Everyone', 'everyone', !mine), seg('Following', 'following', mine)), bell) : '', into))
+    return feed(into, live, mine, anew)
+  },
+
+  async search(q, live) {
+    document.title = 'Search Backlit'
+    const had = (history.state || {}).find, f = el('input', { type: 'search', placeholder: 'Games, people and lists', 'aria-label': 'Games, people and lists', enterkeyhint: 'search', autocapitalize: 'none', spellcheck: 'false' }), into = el('div', { role: 'status' }), idle = el('div')
+    f.value = had ?? cut(q.get('find'), 200); main.replaceChildren(el('div', 'column wide', el('h1', 'unseen', 'Search'), el('div', 'search', icon('Search'), f), into, idle))
+    if (S.me && mayKeep()) library().catch(none); shopped().then(() => { if (live() && redraw) redraw() }, none)
+    const byHand = async () => { if (needs()) return; const t = field(f.value.trim(), { required: true }), y = el('input', { type: 'number', min: 1950, max: 2100 }), [on, onField] = platformField(''); if (await asking('Add a game', [labelled('Title', t), labelled('Year', y), onField], () => !!t.value.trim(), 'Next') === true) addIt({ title: t.value.trim(), year: y.value ? num(+y.value, 1950, 2100) : null, platform: on.value.trim() }) }
+    const ways = () => idle.replaceChildren(el('div', 'chips links', ...[['By mood', '?show=find&what=mood'], ['Well known', '?show=find&what=known'], playedNow().length ? ['Played now', '?show=find&what=now'] : null, listsHere().length ? ['Lists', '?show=find&what=lists'] : null, ['People', '?show=people']].filter(Boolean).map(([t, to]) => el('a', { href: to }, t)), ...(S.me ? importButton() : [])), el('h2', '', 'Genres'), el('div', 'genres', WAYS.map(([t, name, art_, right]) => el('a', { href: '?show=find&what=' + t, class: right && 'right' }, scene([steamArt(art_, 'library_hero'), steamArt(art_, 'header')]), el('span', '', name)))))
+    let n = 0, allGames = false, allPeople = false, redraw = null
+    const search = async () => {
+      const text = f.value.trim(), turn_ = ++n, now_ = () => live() && turn_ === n; history.replaceState({ ...history.state, find: f.value }, '')
+      idle.hidden = text.length >= 2; redraw = null; if (text.length < 2) return into.replaceChildren()
+      const low = text.toLowerCase(), c = core(text), near = g => core(g.title) === c ? 0 : core(g.title).startsWith(c) ? 1 : 2, close = t => t.toLowerCase().includes(low) || c && core(t).includes(c)
+      let a, b, who
+      const paint = redraw = () => {
+        const sold = shop ? shop.games.filter(g => close(g.title)).sort((a, b) => near(a) - near(b) || b.votes - a.votes).slice(0, 12).map(asFound) : [], lists = listsHere().filter(p => close(p.title) || p.games.some(g => core(g.title) === c)).slice(0, 8)
+        // A game that several know is one result, the one that says more. What people here shared is known without asking anyone.
+        const own_ = [...L.games.values()].filter(x => close(x.title)).map(x => ({ title: x.title, year: num(x.g.year, 1950, 2100), steam: steamIn(x.g), cover: coversOf(x)[0] })), all_ = new Map(), put_ = g => { const k = core(g.title), had = all_.get(k); all_.set(k, had ? { ...g, ...had, article: had.article || g.article, more: had.more || g.more, says: had.says || g.says, year: had.year || g.year, cover: had.cover || g.cover } : g) }
+        own_.forEach(put_); sold.forEach(put_); for (const p of S.posts.values()) if (ofGame(p) && p.steam && p.title.toLowerCase().includes(low)) put_({ title: p.title, year: p.year, steam: p.steam, studio: p.studio, cover: steamArt(p.steam, 'library_600x900') }); (a || []).forEach(put_); for (const g of b || []) if (!all_.has(core(g.title))) put_(g)
+        const found = [...all_.values()].map((g, i) => [near(g), i, g]).sort((x, y) => x[0] - y[0] || (x[0] === 1 ? x[2].title.length - y[2].title.length : 0) || x[1] - y[1]).map(x => x[2]), waits = a === undefined, folks = (who || []).length, cut_ = !allGames && found.length > 4 && (folks || lists.length)
+        const head = (title, more, all) => el('div', 'top', el('h2', '', title), more ? el('button', { class: 'text', onclick: all }, 'All') : null)
+        into.replaceChildren(...[head('Games', cut_, () => { allGames = true; paint() }), found.length ? el('div', 'rows', (cut_ ? found.slice(0, 4) : found).map(g => result(g, paint))) : waits ? faint(4, 'low') : el('p', 'muted', a ? 'No game found' : b ? 'Only phone games answered. Try again in a minute for the rest' : 'The search did not answer. Try again in a minute'),
+          folks ? el('div', '', head('People', who.length > 3 && !allPeople, () => { allPeople = true; paint() }), (allPeople ? who : who.slice(0, 3)).map(x => personRow(...x))) : null, lists.length ? el('div', '', head('Lists'), el('div', 'rows', lists.map(listRow))) : null, waits ? null : el('button', { class: 'button quiet by-hand', onclick: byHand }, 'Not here? Add it yourself')].filter(Boolean))
+      }
+      paint(); await new Promise(go_ => setTimeout(go_, 500)); if (!now_()) return
+      await Promise.all([
+        Promise.all([wiki(text).catch(() => new Promise(go_ => setTimeout(go_, 2500)).then(() => now_() ? wiki(text) : null)).catch(none), phones(text).catch(none)]).then(r => { [a, b] = r; if (now_()) paint() }),
+        peopleLike(text).then(r => { who = r; if (now_()) paint() }).catch(none)])
+    }
+    f.oninput = () => { allGames = allPeople = false; search() }; ways(); if (f.value) search(); else if (matchMedia('(pointer: fine)').matches) f.focus()
+    if (!S.wall) { await wall().catch(none); if (live() && S.wall) { ways(); if (redraw) redraw() } }
+  },
+
+  /** A wall of covers: one genre, a mood, what is well known, or what people here play. */
+  async find(q, live) {
+    const what = q.get('what') || '', name = (WAYS.find(k => String(k[0]) === what) || [])[1] || { mood: 'By mood', known: 'Well known', now: 'Played now', lists: 'Lists' }[what]; if (!name) return go('?show=search')
+    document.title = name + ' on Backlit'; const into = el('div'), chips = el('div'), page = el('div', 'column wide', el('h1', '', name), chips, into); main.replaceChildren(page); into.replaceChildren(faint(2))
+    if (S.me && mayKeep()) await recall(); if (what === 'now' || what === 'lists') { if (!S.wall) await wall(); if (!live()) return; if (what === 'lists') return into.replaceChildren(el('div', 'rows', listsHere().map(listRow))); return into.replaceChildren(el('div', 'many wall-of', playedNow().map(([p, n]) => addable({ title: p.title, year: p.year, steam: p.steam, studio: p.studio, cover: picture(p.by, p.cover) }, many(n, 'person', 'people'), true)))) }
+    await shopped(); if (!live()) return
+    const fill = all => { const grid = el('div', 'many wall-of'), more = (from, to) => { grid.append(...all.slice(from, to).map(g => addable(g))); if (all.length > to) seen(grid.lastChild, () => more(to, to + 48)) }; into.replaceChildren(grid); more(0, 48) }
+    const called = tag => shop.games.filter(g => g.liked >= 70 && g.votes >= 300 && !PARTIAL.test(g.title) && g.tags.some(p => p[0] === tag)).sort((a, b) => strength(b, tag) * Math.log10(b.votes) - strength(a, tag) * Math.log10(a.votes)), strength = (g, tag) => .5 + g.tags.find(p => p[0] === tag)[1] / 200
+    if (what === 'known') return fill([...shop.games].filter(g => g.liked >= 80).sort((a, b) => b.votes - a.votes).slice(0, 96))
+    if (what !== 'mood') return fill(called(+what))
+    const mood = (history.state || {}).mood, pick = m => { history.replaceState({ ...history.state, mood: m }, ''); fill(called(MOOD_TAGS[m])) }, first = Object.hasOwn(MOOD_TAGS, mood || '') ? mood : 'Calm'
+    chips.replaceWith(pickOne(Object.keys(MOOD_TAGS).map(m => [m, m]), first, m => pick(m || first), 'Mood')); pick(first)
+  },
+})
+views.add = views.search
 
 const begin = async () => {
   history.scrollRestoration = 'manual'; depth = history.state && history.state.depth || 0
@@ -2279,9 +2541,9 @@ const begin = async () => {
   if (!S.me) latest().catch(none)
   const first = asked()[0]
   // The library is in this browser already. It does not wait for whom its owner follows.
-  if (S.me) { const all = settle(S.me); if (['library', 'next', 'statistics', 'diary', 'lists', 'add'].includes(first)) all.catch(none); else { if (first === 'home' && shelf('feed') !== 'following') { document.body.classList.add('in'); $('hello').hidden = true } await all } }
+  if (S.me) { dock(); S.settled = settle(S.me); if (['home', 'search', 'find', 'library', 'next', 'statistics', 'diary', 'lists', 'add'].includes(first)) S.settled.catch(none); else await S.settled }
   await render()
-  if (S.me) happened().then(all => { const was = shelf('seen'), keys = all.flatMap(a => a.keys); if (!was) return shelf('seen', keys); S.news = keys.filter(k => !was.includes(k)).length; if (S.news && asked()[0] === 'home') { const y = scrollY; render(); scrollTo(0, y) } }).catch(none)
+  if (S.me) happened().then(all => { const was = shelf('seen'), keys = all.flatMap(a => a.keys); if (!was) return shelf('seen', keys); S.news = keys.filter(k => !was.includes(k)).length; if (S.news && asked()[0] === 'community') { const y = scrollY; render(); scrollTo(0, y) } else dock() }).catch(none)
 }
 // Back in touch: what stood there to be looked at can be changed again.
 addEventListener('online', () => { if (L.off) { L.at = 0; render() } })

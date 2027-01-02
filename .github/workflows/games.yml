@@ -1,0 +1,46 @@
+# Once a week this asks Steam which games are liked and which ones rose in its charts, and keeps the answer as backlit/games.json.
+# The web app suggests games from that file, so it never has to send anyone's library anywhere.
+name: Games
+
+on:
+  schedule:
+    - cron: "17 5 * * 4"
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: [.github/workflows/games.yml]
+
+permissions:
+  contents: write
+  pages: write
+
+concurrency: games
+
+jobs:
+  games:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: page
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: back-lit/Backlit
+          path: source
+          sparse-checkout: site
+          persist-credentials: false
+      - name: Ask Steam
+        run: node source/site/games.mjs "$RUNNER_TEMP/games.json"
+      - name: Keep it
+        working-directory: page
+        run: |
+          mv "$RUNNER_TEMP/games.json" backlit/games.json
+          git add backlit/games.json
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -m "Games of the week"
+          git push
+      - name: Publish the page
+        # A push from a workflow does not do that by itself.
+        run: gh api --method POST "repos/$GITHUB_REPOSITORY/pages/builds"
+        env:
+          GH_TOKEN: ${{ github.token }}
