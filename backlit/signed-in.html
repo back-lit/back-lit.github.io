@@ -2,7 +2,7 @@
 <html lang="en">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-JgMTJY8XXktBbfbxxcVm2YYy/xT0rbdzwVXNVUg/vfM='; style-src 'unsafe-inline'; font-src 'self'; img-src 'self' https: blob:; manifest-src 'self'; connect-src https:; worker-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-9mp937AfLyZe09b3ThOvYQBurzLTFqkLPsoE/JjOIMs='; style-src 'unsafe-inline'; font-src 'self'; img-src 'self' https: blob:; manifest-src 'self'; connect-src https:; worker-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="description" content="Rate the games you play, keep a private log of them, and see what friends play.">
 <meta name="theme-color" content="#090a0c" media="(prefers-color-scheme: dark)">
@@ -1569,7 +1569,7 @@ const wanted = name => { const h = (L.extras && L.extras.look || {}).hidden; ret
 const setLists = text => { const seen = new Set(); return text.replace(/\|/g, ' ').split(',').map(t => t.trim()).filter(t => t && !seen.has(t.toLowerCase()) && seen.add(t.toLowerCase())).sort((a, b) => a.toLowerCase() < b.toLowerCase() ? -1 : 1).join('|') }
 const addGame = (found, shelf, platform) => inTurn(async () => {
   await library(true); const same = mineOf(found.title); if (same && (!found.year || !same.g.year || Math.abs(found.year - same.g.year) <= 1)) return same
-  const g = { title: found.title, year: found.year, genres: found.genres, coverUrl: found.cover, steamAppId: found.steam, developer: found.studio, publisher: found.publisher, touchedAt: Date.now(), ...(found.platform ? { platforms: found.platform } : {}) }, v = { $type: ROOT + '.game', game: g }
+  const g = { title: found.title, year: found.year, genres: found.genres, coverUrl: found.cover, priceId: found.steam, developer: found.studio, publisher: found.publisher, touchedAt: Date.now(), ...(found.platform ? { platforms: found.platform } : {}) }, v = { $type: ROOT + '.game', game: g }
   if (shelf === 'PLAYING') v.playthroughs = [{ platform, startedOn: today(), sessions: [] }]; else if (shelf === 'FINISHED' || shelf === 'DROPPED') v.playthroughs = [{ platform, state: shelf, sessions: [] }]
   g.shelf = shelf; return store(freshKey(), v)
 })
@@ -1580,9 +1580,11 @@ const web = url => typeof url === 'string' && /^https:\/\/[^\s"'<>]+$/.test(url)
 const own = new Map(), files = new Map()
 /** A picture of the user's own is as private as the rest of the library, so it is asked for with the key and never has an address. */
 const ownCover = x => { const b = x.g.coverFile && x.v.art && coverOf(x.v.art[x.g.coverFile]); if (!b) return null; if (!own.has(b)) own.set(b, turn(async () => { const r = await signed('GET', 'com.atproto.space.getBlob?' + new URLSearchParams({ space: room(), repo: S.me, cid: b })); if (!r.ok) throw new Fail(r.status); const file = await r.blob(); if (!/^image\/(jpeg|png|webp)$/.test(file.type) && file.type) throw new Fail(0); const url = URL.createObjectURL(new Blob([file], { type: 'image/jpeg' })); files.set(url, file); return url }).catch(() => { own.delete(b); return null })); return own.get(b) }
-const coversOf = x => { const id = num(x.g.steamAppId, 1, 1e9), u = web(x.g.coverUrl); return u && !u.includes('rawg.io') ? [u, steamArt(id, 'library_600x900')] : [steamArt(id, 'library_600x900'), u] }
+/** Where a game is in Steam's store. The app keeps its number apart while nobody has read its hours there, as a number in "steamAppId" means that Steam counts them. */
+const steamIn = g => num(g.matched ? g.priceId : g.steamAppId ?? g.priceId, 1, 1e9)
+const coversOf = x => { const id = steamIn(x.g), u = web(x.g.coverUrl); return u && !u.includes('rawg.io') ? [u, steamArt(id, 'library_600x900')] : [steamArt(id, 'library_600x900'), u] }
 const tile = (x, badge) => { const e = boxed(x.title, x.g.coverFile ? [] : [...new Set(coversOf(x))]); e.removeAttribute('aria-hidden'); e.setAttribute('role', 'img'); e.setAttribute('aria-label', x.title + (x.score ? ', ' + points(x.score) + ' out of 10' : '')); if (x.g.coverFile) seen(e, async () => { const src = await ownCover(x), left = [src, ...coversOf(x)].filter(Boolean); if (left.length) e.append(el('img', { alt: '', src: left[0], onload() { this.classList.add('on') }, onerror() { left.shift(); if (left[0]) this.src = left[0]; else this.remove() } })) }); if (badge) e.append(el('span', 'chip', badge)); return e }
-const wideOf = x => [web(x.g.wideUrl), ...wide({ steam: num(x.g.steamAppId, 1, 1e9) }), ...coversOf(x)]
+const wideOf = x => [web(x.g.wideUrl), ...wide({ steam: steamIn(x.g) }), ...coversOf(x)]
 const toMine = x => '?game=' + E(x.title) + '&id=' + x.key
 /** A small copy of a cover, to go with what is shared. */
 const smallCover = async (x, w = 480, h = 720) => {
@@ -1700,15 +1702,15 @@ const shareGame = async (x, { spoilers, bluesky, rating, cover, shot }) => {
   const art = cover === undefined ? await smallCover(x) : cover; let post = null
   if (bluesky) post = (await call('com.atproto.repo.createRecord', { repo: S.me, collection: POST, record: { $type: POST, text: [...(big(DOES[kind]) + ' ' + x.title + (x.score ? '. ' + points(x.score) + ' out of 10.' : '.') + (text && !spoilers ? '\n\n' + text : ''))].slice(0, 290).join(''), createdAt: now(), embed: { $type: 'app.bsky.embed.external', external: { uri: linkTo(S.me, key), title: x.title, description: 'Shared from Backlit', ...(art ? { thumb: art } : {}) } } } })).uri
   await call('com.atproto.repo.createRecord', { repo: S.me, collection: ROOT + '.share', rkey: key, record: { $type: ROOT + '.share', app: MARK, about: mark, ...(rating ? { rating: true, ...(x.score ? { scored: 'backlit:score/' + x.score } : {}), ...(text ? { said: mark } : {}) } : {}), kind,
-    game: slim({ title: x.title, year: num(g.year, 1950, 2100), steam: id('steamAppId'), igdb: id('igdbId'), rawg: id('rawgId'), studio: cut(g.developer || g.publisher, 80).split('|')[0] }), ...slim({ score: x.score, before: old[0] && old[0].score !== x.score ? old[0].score : null, minutes: x.minutes || null, platform: x.platform, text, spoilers: spoilers && (text || shot) ? true : null, shot, progress: x.shelf === 'PLAYING' ? num(g.progress, 1, 99) : null, cover: art, bluesky: post }), createdAt: now() } })
+    game: slim({ title: x.title, year: num(g.year, 1950, 2100), steam: steamIn(g), igdb: id('igdbId'), rawg: id('rawgId'), studio: cut(g.developer || g.publisher, 80).split('|')[0] }), ...slim({ score: x.score, before: old[0] && old[0].score !== x.score ? old[0].score : null, minutes: x.minutes || null, platform: x.platform, text, spoilers: spoilers && (text || shot) ? true : null, shot, progress: x.shelf === 'PLAYING' ? num(g.progress, 1, 99) : null, cover: art, bluesky: post }), createdAt: now() } })
   // An older rating makes room. What someone liked or answered stays as an ordinary post, and no longer counts.
   for (const p of old) try { await listen(p, 5, true); if (!hearts(p.uri) && !talkOf(p.uri).length && !p.bluesky) await erase(p.uri); else { const { value: v } = await record(S.me, 'share', p.key), { rating: a, scored: b, said: c, $type: d, ...rest } = v; await put('share', p.key, rest) } } catch (e) { }
   delete S.theirs[S.me]; S.wall = null; following = null; return keepPost(await fetchPost(S.me, key).catch(none))
 }
-/** Whoever shares their ratings, or this one, has it follow the library. */
-const follows = async key => {
+/** A rating that is out follows the library. Of the others only the first score of a game goes out, where the user sends all of them, and never a review that was only theirs so far. */
+const follows = async (key, first) => {
   const x = L.games.get(key), people = L.extras && L.extras.people || {}; if (!x || !x.score && !x.g.review) return
-  try { const old = (await ratingsOf(x.title))[0]; if (!old && people.rates !== 'EVERYONE' || old && old.score === x.score && old.words === cut(x.g.review, 3000, true)) return; const had = old && (old.cover || old.shot) ? (await record(S.me, 'share', old.key)).value : {}; await shareGame(x, { rating: true, spoilers: old && old.spoilers, cover: had.cover, shot: had.shot }); toast('Your rating of ' + x.title + ' is updated for everyone') } catch (e) { wrong(e) }
+  try { const old = (await ratingsOf(x.title))[0]; if (!old && (!first || x.g.review || people.rates !== 'EVERYONE') || old && old.score === x.score && old.words === cut(x.g.review, 3000, true)) return; const had = old && (old.cover || old.shot) ? (await record(S.me, 'share', old.key)).value : {}; await shareGame(x, { rating: true, spoilers: old && old.spoilers, cover: had.cover, shot: had.shot }); toast('Your rating of ' + x.title + ' is updated for everyone') } catch (e) { wrong(e) }
 }
 const share = async x => {
   const text = !!cut(x.g.review, 20), spoilers = el('input', { type: 'checkbox' }), too = el('input', { type: 'checkbox' }), shows = [SHELF[x.shelf], x.score && points(x.score), x.minutes && time(x.minutes), text && 'your review'].filter(Boolean).join(', ')
@@ -1723,7 +1725,7 @@ const offline = () => el('p', { class: 'muted small offline', role: 'status' }, 
 /** The part of a game's page that is the visitor's own. */
 const ownPart = x => {
   const figure = el('span', 'figure', x.score ? points(x.score) : 'No score'), range = el('input', { type: 'range', min: 0, max: 100, value: x.score || 0, 'aria-label': 'Your score' }), bars = el('span', 'blocks'), late = n => { figure.textContent = n ? points(n) : 'No score'; bars.replaceChildren(...blocks(n || 0).childNodes); range.setAttribute('aria-valuetext', n ? points(n) + ' out of 10' : 'No score') }
-  let wait; range.oninput = () => late(+range.value); range.onchange = () => { clearTimeout(wait); const n = +range.value || null; wait = setTimeout(async () => { if (n === x.score) return; if (await doing(() => change(x.key, (v, g) => setScore(v, g, n)))) { x = L.games.get(x.key) || x; await follows(x.key) } else late(x.score) }, 700) }; late(x.score)
+  let wait; range.oninput = () => late(+range.value); range.onchange = () => { clearTimeout(wait); const n = +range.value || null; wait = setTimeout(async () => { if (n === x.score) return; const first = x.score === null; if (await doing(() => change(x.key, (v, g) => setScore(v, g, n)))) { x = L.games.get(x.key) || x; await follows(x.key, first) } else late(x.score) }, 700) }; late(x.score)
   const log = x.sessions, some = n => log.slice(0, n).map(s => el('button', { class: 'entry', onclick: () => logTime(x, s) }, el('span', '', el('span', 'item', dayText(s.on)), s.note ? el('span', 'muted small quote', s.note) : null), el('span', 'muted', [s.minutes ? time(s.minutes) : '', s.feel && FEELS[s.feel]].filter(Boolean).join(', ')))), entries = el('div', 'entries', some(5)); if (log.length > 5) entries.append(el('button', { class: 'button quiet more', onclick: () => entries.replaceChildren(...some(500)) }, 'All ' + log.length + ' entries'))
   const steps = all(x.v.steps).filter(s => cut(s.text, 300)), ticked = el('span', 'item'), count = () => { ticked.textContent = 'Checklist, ' + steps.filter(s => s.done).length + ' of ' + steps.length }, shots = words(String(x.g.screenshots || '').replace(/\n/g, '|'), '|').filter(web).slice(0, 12), about = cut(x.g.about, 6000, true), hours = [['Story', x.g.toStory], ['With extras', x.g.toExtras], ['Everything', x.g.toAll]].filter(([, n]) => num(n, 1, 1e6)), text = cut(x.g.review, 20000, true)
   count()
@@ -1757,7 +1759,7 @@ const learnRows = async rows => {
     for (const t of games) {
       const row = left.get(some.find(s => (s + ending).toLowerCase() === name(t).toLowerCase())), years = claims(t, 'P577').map(v => +String(v.time).slice(1, 5)).filter(y => y > 1950), year = years.length ? Math.min(...years) : null; if (!row || row.game.year && year && Math.abs(row.game.year - year) > 1) continue
       const g = row.game, steam = num(+claims(t, 'P1733')[0], 1, 1e9), says = p => claims(t, p).slice(0, 3).map(v => labelIn(labels[v.id])).filter(Boolean); left.delete(g.title)
-      Object.assign(g, { year: g.year || year, steamAppId: steam, coverUrl: steamArt(steam, 'library_600x900') || boxes.get(name(t)) || null, developer: says('P178')[0], publisher: says('P123')[0], genres: g.genres || genresIn(says('P136')) })
+      Object.assign(g, { year: g.year || year, priceId: steam, coverUrl: steamArt(steam, 'library_600x900') || boxes.get(name(t)) || null, developer: says('P178')[0], publisher: says('P123')[0], genres: g.genres || genresIn(says('P136')) })
     }
   }
 }
@@ -1934,7 +1936,7 @@ const barsOf = (list, under, said) => { const e = el('div', { class: 'spread', r
 /** Name, bio and what stands across the head of the profile. */
 const editProfile = async () => {
   const had = S.intros[S.me] || {}, bio = el('textarea', { rows: 3, maxlength: 300 }); bio.value = had.bio || ''
-  await library().catch(none); const some = [...L.games.values()].filter(x => x.g.coverUrl || x.g.coverFile || x.g.steamAppId).sort((a, b) => a.title.localeCompare(b.title)), game = el('select', '', el('option', { value: '' }, had.banner ? 'Keep the one I have' : 'My highest rated game'), had.banner ? el('option', { value: 'none' }, 'My highest rated game') : '', some.map(x => el('option', { value: x.key }, x.title))), high = el('input', { type: 'range', min: 0, max: 100, value: had.banner ? had.banner.y : 50, 'aria-label': 'Position of the banner' }), look = el('div', 'preview')
+  await library().catch(none); const some = [...L.games.values()].filter(x => x.g.coverUrl || x.g.coverFile || steamIn(x.g)).sort((a, b) => a.title.localeCompare(b.title)), game = el('select', '', el('option', { value: '' }, had.banner ? 'Keep the one I have' : 'My highest rated game'), had.banner ? el('option', { value: 'none' }, 'My highest rated game') : '', some.map(x => el('option', { value: x.key }, x.title))), high = el('input', { type: 'range', min: 0, max: 100, value: had.banner ? had.banner.y : 50, 'aria-label': 'Position of the banner' }), look = el('div', 'preview')
   const paint = () => { const x = L.games.get(game.value), src = x ? wideOf(x) : had.banner && !game.value ? [picture(S.me, had.banner.cover)] : []; look.hidden = !src.length; look.replaceChildren(src.length ? scene(src, { x: 50, y: +high.value, zoom: 100 }) : '') }; game.onchange = paint; high.oninput = () => { const i = look.querySelector('img'); if (i) i.style.objectPosition = '50% ' + high.value + '%' }; paint()
   if (await asking('Edit profile', [el('button', { class: 'button quiet', type: 'button', onclick: e => { e.target.closest('dialog').close(''); pickIcon() } }, 'Change picture'), labelled('Bio', bio), ...(some.length || had.banner ? [labelled('Banner', game), look, labelled('Move it up or down', high)] : [])], () => true) !== true) return
   if (await doing(async () => {
